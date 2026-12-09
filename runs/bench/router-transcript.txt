@@ -1,0 +1,715 @@
+saviour · /private/tmp/claude-501/s/734230855956/scratchpad/bench/router
+  main Sonnet 5.5 · hard tasks → Opus 5.5 helper · side questions → Haiku 5.5 · /help for commands
+› set up a new Node project here called splitcash: a command-line app for splitting shared expenses in a group. ES modules, no dependencies, node:test, "npm test" runs everything. Add src/store.js that loads and saves the data (people and expenses) as JSON in data.json in the current folder; the SPLITCASH_DATA env var overrides the path, and tests should always use a temp file. Add a short README and tests for the store.
+  routing → Sonnet 5.5 · task · "Scaffolding new project with store module and tests"
+  · classifier: task, needs sonnet · 4.2s · $0.0008
+  · route: main — normal work on the warm main session
+  ⏺ Bash mkdir -p src test && cat > package.json <<'EOF' { "name": "splitcash", "version"…
+The shell command was blocked, so I'll create the files with the file-writing tool instead.
+  ⏺ Write package.json
+  ⏺ Write src/store.js
+  ⏺ Write test/store.test.js
+  ⏺ Write README.md
+  ⏺ Write .gitignore
+
+The splitcash project is set up, but I haven't run the tests. My first shell command, which created the files and ran `npm test`, was denied. I wrote the files with the file tool instead and didn't try the shell again.
+
+Please run `npm test` yourself to check that the seven store tests pass.
+
+- **`package.json`**: ES modules, no dependencies, and `npm test` runs `node --test`, which picks up everything in `test/`.
+- **`src/store.js`**:
+  - `load()` returns empty people and expenses if the file doesn't exist.
+  - `load()` fills in either list if it's missing from the file.
+  - `load()` throws on invalid JSON.
+  - `save(data)` writes to a temp file and then renames it, so a crash can't leave a half-written `data.json`.
+  - `dataPath()` uses `SPLITCASH_DATA` if it's set, otherwise `data.json` in the current folder.
+- **`test/store.test.js`**: covers a missing file, a save-then-load round trip, the pretty-printed output with no leftover temp file, missing fields, invalid JSON, the env var override, and the default path. Every test writes to a temp directory, and the env var is restored afterwards.
+- **`README.md`**: a short description, where the data lives, and how to run the tests.
+- **`.gitignore`**: this one you didn't ask for. It ignores `data.json` and `node_modules`.
+
+Nothing is committed.
+  ✓ Sonnet 5.5 · $0.191 · 7 calls · 27.7s · 5h limit 7%
+  saved ~50% vs all-Opus (~$0.380, est.)
+  main $0.190 · classifier $0.0008 · Claude Code background $0.0001
+  1 tool call(s) blocked by permissions: Bash
+› add src/cli.js with the commands add-person <name>, add-expense <payer> <amount> <description> and list. Amounts are typed like 12.50 but stored as integer cents, and an expense is split evenly among everyone. Add a "splitcash" bin entry in package.json and tests for each command.
+  routing → Sonnet 5.5 · task · "New CLI feature with tests; ordinary coding work"
+  · classifier: task, needs sonnet · 3.9s · $0.0006
+  · route: main — normal work on the warm main session
+  ⏺ Write src/cli.js
+  ⏺ Write package.json
+  ⏺ Write test/cli.test.js
+I'll try running the tests once. A plain `npm test` is a different command from the one that was denied earlier.
+  ⏺ Bash npm test 2>&1 | tail -20; chmod +x src/cli.js
+
+I added the CLI, but I haven't run any of the tests, and the file isn't executable yet. The shell was denied again: this session has nobody who can approve a command, so `npm test` and `chmod` both failed.
+
+Before using it, run these two commands:
+
+```
+chmod +x src/cli.js   # needed for the "splitcash" bin to run directly
+npm test
+```
+
+If a test fails, send me the output and I'll fix it.
+
+**`src/cli.js`** has the three commands:
+- **`add-person <name>`**: rejects an empty name or a duplicate.
+- **`add-expense <payer> <amount> <description>`**:
+  - The description can be several words.
+  - Amounts must look like `12`, `12.5` or `12.50`, and must be above zero. Anything else is rejected, including `1.234`, `abc` and `0`.
+  - The amount is stored as integer cents.
+  - The payer must already exist.
+  - Each expense records the people who exist at that moment, so people added later aren't charged for earlier expenses.
+- **`list`**: shows people, expenses and each person's balance. A positive balance means they're owed money.
+
+**Remainder cents:** if an amount doesn't divide evenly, the leftover cents go to the first people in the list. For example, 0.10 split three ways is 4, 3 and 3 cents, so balances always add up to zero. I chose this rule myself, so say if you'd prefer something else.
+
+**Exit codes:** 0 is success, 2 is a usage or validation error (it also prints the usage text), and 1 is an unexpected failure such as corrupt JSON.
+
+**`package.json`:** I added `"bin": { "splitcash": "src/cli.js" }`.
+
+**`test/cli.test.js`:** it covers each command, including the bad-input cases and the remainder case. It also tests the amount, formatting and split helpers. Every test uses a temp data file.
+
+I haven't updated the README with the commands. I can add that next if you want.
+  ✓ Sonnet 5.5 · $0.081 · 5 calls · 30.2s · 5h limit 8%
+  saved ~50% vs all-Opus (~$0.161, est.)
+  main $0.081 · classifier $0.0006
+  1 tool call(s) blocked by permissions: Bash
+› what's the difference between process.exitCode and process.exit()? short answer
+  routing → Haiku 5.5 side answer (outside the session) · question · "General Node.js fact, answerable without project files"
+  · classifier: question, needs haiku · 4.2s · $0.0006
+  · route: side — general question: one-off Haiku call outside the session
+`process.exitCode` sets the exit status and lets Node exit normally, so pending work (like stdout writes or timers) finishes first. `process.exit()` stops the process immediately, even if output is still buffered or async work is pending.
+
+For a CLI, prefer `process.exitCode = 1`. Calling `process.exit(1)` right after `console.log` can cut off piped output.
+  ✓ Haiku 5.5 (side) · $0.0012 · 1 call · 3.4s · 5h limit 8%
+  saved ~89% vs all-Opus (~$0.011, est.)
+  Haiku side $0.0005 · classifier $0.0006
+› add src/balances.js exporting a pure function balances(people, expenses), where people is an array of names and each expense is { payer, cents, among } (among is an optional array of names and defaults to everyone). It returns an object mapping each name to their net balance in cents (positive means they are owed money). Splits must add up to the exact total even when it doesn't divide evenly, like 10.00 among 3 people: assign leftover cents deterministically, and the balances must always sum to exactly 0. Add a balances command and thorough tests, including tricky rounding cases.
+  routing → Sonnet 5.5 · task · "New feature with specified rounding rules, edits and tests"
+  · classifier: task, needs sonnet · 4.9s · $0.0008
+  · route: main — normal work on the warm main session
+  ⏺ Write src/balances.js
+  ⏺ Read src/cli.js
+Now I'll swap the CLI's duplicate balance code for the new module and add the `balances` command.
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Grep src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Write test/balances.test.js
+  ⏺ Edit test/cli.test.js
+I added `src/balances.js` and a `balances` command. I haven't run any tests, because the shell is still denied in this session. Please run `chmod +x src/cli.js` and `npm test` and send me any failures. I worked the expected numbers in the new tests by hand, including the multi-expense case.
+
+**`balances(people, expenses)`**
+- It returns a plain object of net cents per name. Positive means the person is owed money.
+- `splitShares(cents, names)` splits an amount evenly. Any leftover cents go one each to the first names in `among` order. So 10.00 among a, b and c gives 334, 333 and 333, and a nets +666.
+- Splits are exact integer arithmetic, so the balances always sum to 0.
+- Bad input throws instead of producing wrong money. That covers these cases:
+  - an unknown payer or person
+  - an empty or duplicate `among`
+  - duplicate `people`
+  - cents that aren't non-negative safe integers
+- A person named `__proto__` is handled as an ordinary key.
+
+**CLI changes**
+- `splitcash balances` prints each person's balance in people order.
+- I removed the old duplicate balance code from `src/cli.js`. The CLI now calls the new function. It maps the stored `participants` field to `among`, so existing `data.json` files still work. `list` is unchanged.
+
+**Tests** (`test/balances.test.js`, plus three added to `test/cli.test.js`):
+- **Rounding:** 10.00 among 3, 1 cent among 3, 3 cents among 5, `among` order deciding who gets the extra cent, a payer who isn't splitting, and a payer alone in `among`.
+- **Invariants:** every share is an integer, shares differ by at most one cent, and a seeded random test over 300 groups always sums to 0.
+- **Other:** the inputs aren't mutated, and every validation error is checked.
+- **CLI:** the `balances` command, including the empty case and someone added after an earlier expense.
+
+The first person in the list always gets the leftover cent, so over many odd splits they pay slightly more. If you'd rather rotate the extra cent across expenses, it's a small change.
+  ✓ Sonnet 5.5 · $0.135 · 9 calls · 49.8s · 5h limit 10%
+  saved ~49% vs all-Opus (~$0.268, est.)
+  main $0.135 · classifier $0.0008
+› make add-expense validate its input: reject an unknown payer, zero, negative or malformed amounts (like 12.345, abc, -5, 1e3) and a missing description, with clear error messages and a non-zero exit code. Add tests.
+  routing → Sonnet 5.5 · task · "Extends the just-built CLI with validation and tests"
+  · classifier: task, needs sonnet, about current work · 4.2s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Read test/cli.test.js
+  ⏺ Edit test/cli.test.js
+`add-expense` now validates its input with clear messages, but I haven't run the tests. The shell is still denied here, so please run `npm test`. Most of the checks already existed, so the changes are mostly better messages and extra tests.
+
+**Messages** (each goes to stderr with the usage text, exit code 2, and nothing is saved):
+
+| Input | Error |
+|---|---|
+| unknown payer | `Unknown payer "zed" (known people: ann, bob)`, or `nobody yet, use add-person first` if there are none |
+| `abc`, `1e3`, `12.`, `.5`, `+5`, `1,50`, empty | `Invalid amount "1e3": use digits with up to 2 decimals, e.g. 12.50` |
+| `12.345` | `Amount "12.345" has too many decimal places (at most 2, e.g. 12.50)` |
+| `0`, `0.00`, `-5`, `-0.50` | `Amount must be greater than zero, got "-5"` |
+| a huge number | `Amount "…" is too large` (before, this wrongly said "greater than zero") |
+| no description, or only spaces | `Missing description: say what the expense was for` |
+| fewer than 2 arguments | the usage text |
+
+The amount is now checked before the description, and the description before the payer. A bad amount is reported even when the payer is also wrong. The payer lookup happens last because it's the only step that reads the data file.
+
+Because `-5` starts with a dash, some shells or tools may treat it as an option. As far as I can tell Node passes it through as an argument here, but I haven't run it.
+
+**Tests** in `test/cli.test.js`:
+- A table of 19 invalid inputs, each checked for exit code 2, a matching message, no stdout and no saved expenses.
+- The unknown-payer message when nobody has been added yet.
+- Accepted formats (`7`, `7.5`, `7.50`, `0.01`, `007.10`) and the cents each is stored as.
+- The check order: an amount error beats a payer error, and nothing is saved.
+  ✓ Sonnet 5.5 · $0.069 · 5 calls · 23.8s · 5h limit 10%
+  saved ~49% vs all-Opus (~$0.137, est.)
+  main $0.069 · classifier $0.0007
+› what does Intl.NumberFormat do? one line
+  routing → Haiku 5.5 side answer (outside the session) · question · "General JS definition; answerable from knowledge"
+  · classifier: question, needs haiku · 4.0s · $0.0006
+  · route: side — general question: one-off Haiku call outside the session
+Intl.NumberFormat is a built-in JS object that formats numbers into locale-aware strings (currency, percent, grouping separators, decimal digits), e.g. `new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(1234.5)` → `"$1,234.50"`.
+  ✓ Haiku 5.5 (side) · $0.0012 · 1 call · 3.2s · 5h limit 10%
+  saved ~91% vs all-Opus (~$0.013, est.)
+  Haiku side $0.0006 · classifier $0.0006
+› let add-expense take an optional --among alice,bob flag so an expense is split only among those people. Reject unknown names. Store it on the expense, make the balances command respect it, and add tests.
+  routing → Sonnet 5.5 · task · "Ordinary feature: CLI flag, validation, tests"
+  · classifier: task, needs sonnet · 3.6s · $0.0006
+  · route: main — normal work on the warm main session
+  ⏺ Grep src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+`add-expense` now takes an optional `--among`, but I haven't run any tests. The shell is still denied in this session, so please run `npm test`. I checked each expected balance by hand, and that caught a wrong number in one of my own tests before you'd see it.
+
+**Usage**
+- `splitcash add-expense <payer> <amount> <description> [--among a,b]`
+- `--among=a,b` also works, and the flag can go anywhere in the arguments, even before the payer.
+- Spaces around names are trimmed.
+
+**What gets stored**
+- The expense's `participants` field holds only the named people, in people-list order (not the order typed), so leftover cents go the same way as for an everyone split.
+- I kept the existing field name, so `balances(people, expenses)` already handled it through the `among` mapping. The `balances` command and `list` balances both respect it.
+- The payer doesn't have to be in the list. The CLI test has ann paying for bob and cy only, so ann is owed the full amount.
+- `list` adds `(among bob, cy)` to restricted expenses and shows nothing extra for everyone-splits.
+
+**Rejected with exit code 2, nothing saved**
+- Unknown names: `Unknown person in --among: zed (known people: ann, bob, cy)`. With several, it lists them all as "Unknown people". Names are case-sensitive, so `Bob` is rejected if the person is `bob`.
+- A duplicated name, an empty name (`bob,,cy` or an empty value), a missing value, and a repeated `--among`.
+- Any other `--option`, such as a typo like `--amongg`. This means a description can't start with `--`.
+
+**Tests** in `test/cli.test.js`:
+- Both flag forms and positions.
+- Stored participants, and ordering and trimming.
+- A payer outside the group.
+- Balances for a restricted expense, for a mix of restricted and full expenses, and for a payer alone.
+- The `list` output.
+- All ten rejection cases.
+- A check that `--among` isn't mistaken for the description.
+
+Participants are fixed when the expense is added. Someone who joins later won't be charged for earlier expenses, with or without `--among`.
+  ✓ Sonnet 5.5 · $0.115 · 7 calls · 39.2s · 5h limit 12%
+  saved ~49% vs all-Opus (~$0.226, est.)
+  main $0.114 · classifier $0.0006
+› add src/settle.js exporting settle(balances), which takes the object returned by balances() and returns a list of payments { from, to, cents } that settles everyone up with as few payments as possible. Write in a comment whether your approach is truly optimal or a heuristic, and why. Add a settle command that prints the payments, and tests, including one that checks applying the payments brings every balance to exactly 0.
+  routing → Sonnet 5.5 · task · "New feature with tests; greedy settlement is standard"
+  · classifier: task, needs sonnet · 4.9s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Write src/settle.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Write test/settle.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/settle.test.js
+  ⏺ Edit test/balances.test.js
+I added `settle(balances)` and a `settle` command, but I haven't run the tests. The shell is still denied here, so please run `npm test`. In the first draft of the tests, I found that my seeded random generator lost precision and could produce degenerate "random" data. I fixed that in the new tests and in the earlier balances test.
+
+**Is it optimal?** Yes for small groups, and only a heuristic for large ones. The comment at the top of `src/settle.js` says the same.
+- Minimizing payments is NP-hard in general. The minimum equals the number of people with a non-zero balance, minus the maximum number of subgroups whose balances each sum to zero.
+- With up to 20 people with non-zero balances (`MAX_EXACT`), a bitmask search finds that maximum, so the result is truly optimal. Each group is then settled with one payment fewer than its size, by matching the largest debtor to the largest creditor.
+- Beyond 20 people, it uses the largest-debtor-to-largest-creditor matching on the whole group. That never needs more than n−1 payments but can use more than the minimum. I chose that over an exponential search that would hang on big groups.
+- Ties are broken by key order in the input object, so the output is deterministic.
+- It throws if the balances don't sum to 0 or aren't integers.
+
+**Command.** `splitcash settle` prints lines like `b pays a 3.33`, or `Everyone is settled up.` It respects `--among`, and it takes no arguments.
+
+**Tests** (`test/settle.test.js`, plus three in `test/cli.test.js`):
+- **Applying the payments:** the helper checks that every balance ends at exactly 0, every payment is a positive integer, and debtors only pay creditors. It runs in a seeded random test over 400 groups, in an end-to-end test going through `balances()` with random expenses, and in the fallback test for 26 people.
+- **Optimality:** that same 400-group test compares the payment count against a separate brute-force minimum.
+- **The greedy-trap case:** `{a:6, b:-3, c:-3, d:5, e:-5}` settles in 3 payments, where plain greedy would use 5.
+- **The size limit:** a group of 20 people (ten independent pairs) is solved exactly.
+- **Smaller cases:** the one-pair case, the 10.00-among-3 case, and zero balances being left out.
+- **Properties and errors:** determinism, input not mutated, and rejected input.
+- **CLI:** the output, the already-settled case, extra arguments, and `--among`.
+
+Settling to exactly 0 depends on the splits being exact integer cents. If the debts are rounded in a way that doesn't sum to zero, `settle` throws instead of guessing.
+  ✓ Sonnet 5.5 · $0.234 · 10 calls · 109.8s · 5h limit 15%
+  saved ~39% vs all-Opus (~$0.386, est.)
+  main $0.233 · classifier $0.0007
+› expenses need stable ids. give each expense an id, show it in list, and add a remove-expense <id> command. Add tests.
+  routing → Sonnet 5.5 · task · "Ordinary feature: add ids, list display, remove command"
+  · classifier: task, needs sonnet · 4.6s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Grep test
+Store first: add a persistent id counter, and give legacy expenses ids when loading.
+  ⏺ Edit src/store.js
+  ⏺ Edit src/store.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+
+Now I'll update the existing tests that pinned the old data shape and list format.
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Read test/cli.test.js
+  ⏺ Read test/store.test.js
+
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/store.test.js
+  ⏺ Edit test/store.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+Expenses now have stable ids, `list` shows them, and `remove-expense <id>` removes one. I haven't run any tests, because the shell is still denied here. Please run `npm test`.
+
+**How ids work**
+- Each expense gets an `id`, and `add-expense` prints it: `Added expense #3: …`.
+- The data file now also keeps a `nextId` counter that only goes up. Removing an expense never renumbers the others and never reuses an id, even when you remove the newest one. That is what makes the ids stable.
+- A `data.json` written before this change still loads. Expenses without an id are numbered on load and saved with ids the next time anything is written. If some expenses already have ids, the unnumbered ones start after the highest one.
+
+**Commands**
+- `list` now shows `#3 ann paid 6.00 for pizza` instead of `1. ann paid …`, and adds the `(among …)` note as before.
+- `splitcash remove-expense <id>` accepts `3` or `#3` and prints `Removed expense #3: bob paid 30.00 for oops`.
+- A malformed id (`abc`, `-1`, `1.5`, `1e0`, empty), a missing or extra argument, or an id that doesn't exist gives a clear message and exit code 2, and nothing is saved.
+- `balances` and `settle` read the saved expenses, so they update automatically after a removal.
+
+**Tests**
+- In `test/store.test.js`, I updated the existing tests that pinned the old data shape (`nextId` is now part of it). I added tests for numbering legacy expenses and for `nextId` never dropping below the highest id.
+- In `test/cli.test.js`, I updated the old assertions for the new data shape and list format. I added new tests for:
+  - increasing ids on add and in `list`
+  - removing one expense and the resulting balances
+  - ids not being reused after removals, including removing the latest
+  - `#id` input and all ten rejection cases, with nothing saved
+  - a legacy file without ids working with `list`, `remove-expense` and `add-expense`
+
+I haven't updated the README with the new commands yet. I can do that in one pass if you'd like.
+  ✓ Sonnet 5.5 · $0.176 · 19 calls · 59.7s · 5h limit 17%
+  saved ~50% vs all-Opus (~$0.351, est.)
+  main $0.175 · classifier $0.0007
+› run the full test suite and tell me the result
+  routing → Sonnet 5.5 · task · "Running existing test suite; routine, follows up on untested changes"
+  · classifier: task, needs sonnet, about current work · 4.6s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Bash npm test
+The suite ran: 64 passed and 6 failed. The output was truncated in the middle, so I'll list the failing tests.
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^ (expected|actual)|error:|^ [-+0-9a-zA-Z].*(!=…
+
+  ⏺ Edit src/settle.js
+  ⏺ Edit test/balances.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/settle.test.js
+  ⏺ Edit test/settle.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should"
+All 70 tests pass now. The first full run was the first time any of this code had run, and it gave 64 passed and 6 failed.
+
+The six failures had two causes:
+- **A bug in `settle` (fixed):** it paid people in an internal order rather than input order, so `c` was paid before `b` where the comment promised the opposite. The payments were still correct, just ordered differently. Inside each group, `settle` now restores input order. The groups themselves are ordered by their first member. This fixed the three tests that check output order: two `settle` command tests and the 10.00-among-3 test.
+- **Mistakes in my own tests (fixed):**
+  - Two expected values were miscalculated: 50 instead of 51 for a 101-cent split, and 0.06 instead of 0.07 for a 10-cent split.
+  - The random generator in the settle test could produce `-0`, which `assert.equal` treats as different from `0`.
+
+The money logic was right in all six cases. The wrong expectations were in the tests.
+
+`chmod +x src/cli.js` hasn't been run, and no test covers launching the file directly. It's needed before the `splitcash` command works through the bin entry. I also haven't updated the README with the commands you've added.
+  ✓ Sonnet 5.5 · $0.120 · 9 calls · 35.3s · 5h limit 17%
+  saved ~50% vs all-Opus (~$0.239, est.)
+  main $0.120 · classifier $0.0007
+› add rename-person <old> <new>, which also updates every expense that mentions the old name (as payer or in among). Reject renaming to a name that already exists. Add tests.
+  routing → Sonnet 5.5 · task · "Ordinary feature: new command, data update, tests"
+  · classifier: task, needs sonnet · 4.2s · $0.0006
+  · route: main — normal work on the warm main session
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should"
+`rename-person <old> <new>` is in, and all 77 tests pass (7 new).
+
+**What it does**
+- It renames the person in the people list and updates every expense that mentions them, as payer or in the stored `among` list. It prints how many expenses it updated, for example `Renamed ann to anna (2 expenses updated)`.
+- The name is replaced in place, so people order, each expense's participant order, and so who gets leftover cents, don't change. Expense ids and `nextId` are untouched.
+- Everything is saved in one write, so a failure can't leave a half-renamed file.
+
+**Rejected with exit code 2, nothing saved**
+- A new name that already exists, with surrounding spaces ignored: `bob already exists`.
+- An unknown old name, which lists the known people.
+- A blank new name.
+- Renaming someone to their own name: `"ann" is already called that`.
+- The wrong number of arguments.
+
+Names are case-sensitive, so `bob` to `Bob` is allowed. A name freed by one rename can be used by another.
+
+**Tests** (in `test/cli.test.js`):
+- Payer and participants are updated everywhere, and no trace of the old name is left in the file.
+- Balances, ids and `settle` results are the same apart from the name.
+- The singular/plural wording, the case-only rename, and reusing a freed name.
+- Every rejection case, including that the data file is byte-for-byte unchanged afterwards.
+
+`add-person` and `rename-person` accept names containing a comma. Such a person could never be picked with `--among a,b`, because the flag splits on commas. I left that alone since it's an existing gap. I can reject commas in both commands if you want.
+  ✓ Sonnet 5.5 · $0.087 · 6 calls · 29.1s · 5h limit 23%
+  saved ~50% vs all-Opus (~$0.172, est.)
+  main $0.086 · classifier $0.0006
+› when should I use a Map instead of a plain object in JavaScript? short answer
+  routing → Haiku 5.5 side answer (outside the session) · question · "General JavaScript concept, answerable without project access"
+  · classifier: question, needs haiku · 3.7s · $0.0006
+  · route: side — general question: one-off Haiku call outside the session
+Use a `Map` when:
+
+- **Keys aren't strings or symbols.** Objects coerce keys to strings, so `{}` can't distinguish `1` from `"1"`, and object keys can't be objects.
+- **Keys are added and removed often.** `map.delete(k)` and `map.set(k, v)` are fast and predictable.
+- **You need insertion order guaranteed.** Maps always iterate in insertion order. Objects put integer-like keys first.
+- **You need the size.** `map.size` is O(1). `Object.keys(obj).length` allocates an array.
+- **Keys could collide with prototype properties.** `"constructor"` or `"__proto__"` can cause surprises with plain objects. Use `Object.create(null)` or a `Map` if keys come from user input.
+
+Otherwise, a plain object is fine, especially for fixed-shape records with known string keys.
+  ✓ Haiku 5.5 (side) · $0.0012 · 1 call · 4.9s · 5h limit 23%
+  saved ~95% vs all-Opus (~$0.026, est.)
+  Haiku side $0.0006 · classifier $0.0006
+› add a --json flag to list, balances and settle that prints machine-readable JSON instead of the human-readable output. Add tests.
+  routing → Sonnet 5.5 · task · "Ordinary feature addition with tests in existing CLI"
+  · classifier: task, needs sonnet · 4.1s · $0.0006
+  · route: main — normal work on the warm main session
+  ⏺ Grep src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+`list`, `balances` and `settle` now take `--json`, and all 86 tests pass (9 new).
+
+**Output shapes.** Each command prints one JSON document to stdout, indented:
+- `list --json` prints `{ "people": [...], "expenses": [{ id, payer, cents, description, participants }], "balances": [{ name, cents }] }`.
+- `balances --json` prints `{ "balances": [{ "name", "cents" }] }`.
+- `settle --json` prints `{ "payments": [{ "from", "to", "cents" }] }`.
+
+Design choices:
+- **Cents are plain integers.** Every amount is an integer number of cents, and a positive balance means the person is owed money. This avoids float rounding in other tools.
+- **Balances are an ordered array, not an object keyed by name.** Object keys reorder numeric-looking names like `"1"` and handle `__proto__` badly, so the array keeps people order. A test uses people named `2`, `1` and `__proto__` to confirm this.
+- **Empty cases return empty arrays.** An empty group gives `[]` rather than the human text `(none)` or `Everyone is settled up.` With no expenses, `list --json` still includes `balances`, all zeros, even though the human output leaves that section out.
+- **Errors are not JSON.** They stay plain text on stderr with exit code 2, so stdout is always either valid JSON or empty. If you'd rather have errors as JSON, that's a small change.
+
+**Argument handling.** The flag can go anywhere and can be repeated. Anything else, such as `list x` or a typo like `--jsno`, is rejected with `list takes no arguments other than --json`.
+
+**Tests** in `test/cli.test.js`:
+- Exact JSON for all three commands, including the empty and zero-balance cases.
+- The output is a single document with no human text or decimal amounts.
+- Odd names and people order.
+- The `settle --json` payments match the human `settle` lines.
+- All rejected-argument cases.
+
+The `--json` flag isn't in the README yet. The README also still lacks every command added since `add-person`. I can write that up next if you want.
+  ✓ Sonnet 5.5 · $0.129 · 8 calls · 42.9s · 5h limit 25%
+  saved ~49% vs all-Opus (~$0.254, est.)
+  main $0.129 · classifier $0.0006
+› saving data.json isn't safe: if the process crashes mid-write the file can end up corrupt, and two splitcash commands running at the same time can lose an expense. fix both properly and add tests that show each problem is fixed.
+  routing → Opus 5.5 helper (main session stays on Sonnet) · task · "Concurrency and crash-safety fixes risk data loss"
+  · classifier: task, needs opus · 3.8s · $0.0007
+  · route: delegate — hard task: Opus helper, main session stays on Sonnet
+  ⏺ Agent → opus-helper: Make data.json saves crash- and race-safe
+    │ You are working in the Node project "splitcash" at /private/tmp/claude-501/s/734230855956/scratchpad/bench/router (ES modules, zero dependencies, node:test; `npm test` runs `node --test` over test/). Please do the whole task yourself (edit files, run tests with `npm test`).
+    │ 
+    │ ## User's request (exact quote)
+    │ "saving data.json isn't safe: if the process crashes mid-write the file can end up corrupt, and two splitcash commands running at the same time can lose an expense. fix both properly and add tests that show each problem is fixed."
+    │ 
+    │ ## What exists now
+    │ - src/store.js: exports dataPath() (SPLITCASH_DATA env var overrides, else resolve('data.json') in cwd), emptyData() -> {people:[], expenses:[], nextId:1}, load(path = dataPath()) (missing file -> emptyData; invalid JSON throws SyntaxError; normalizes people/expenses arrays; nextId only ever grows and legacy expenses without ids get numbered), save(data, path = dataPath()) (mkdirSync dirname recursive, writes `${path}.tmp` with JSON.stringify(data,null,2)+'\n', then renameSync to path).
+    │   Current weaknesses: the temp file is a fixed name shared by concurrent writers; there is no fsync of file or directory, so a crash/power loss can leave the renamed file empty/corrupt on some filesystems; and every command does load() ... mutate ... save() with no locking, so two concurrent commands read the same state and the later save silently overwrites the earlier one (lost expense / lost nextId, so even duplicate ids).
+    │ - src/cli.js: exports run(argv, io) returning an exit code; commands add-person, rename-person, add-expense (with --among), remove-expense, list, balances, settle (list/balances/settle take --json). The mutating commands (addPerson, renamePerson, addExpense, removeExpense) each do `const data = load(); ...validate/mutate...; save(data); out(...)`. Validation errors are thrown as UsageError (exit code 2) before save, and must still leave the file untouched. Read-only commands just load().
+    │ - tests: test/store.test.js, test/cli.test.js (uses run() with process.env.SPLITCASH_DATA pointed at a temp dir in beforeEach/afterEach), test/balances.test.js, test/settle.test.js. All 86 tests currently pass. Tests must ALWAYS use temp files/dirs (os.tmpdir / mkdtemp), never the real data.json.
+    │ - Shell notes from earlier in this session: compound shell commands (using ; or &&) and some quote/brace forms were denied by the permission system, while a plain `npm test` and `npm test 2>&1 | grep -E "..."` worked. Prefer the Write/Edit/Read tools for file changes and keep Bash commands simple.
+    │ 
+    │ ## What to do
+    │ 1. Crash safety: make save() atomic and durable: write to a UNIQUE temp file in the same directory (e.g. pid + random suffix), fsync the file, rename over the target, fsync the directory (ignore failure where directories can't be opened/synced, e.g. Windows), and clean up the temp file if anything fails. A crash at any point must leave either the complete old file or the complete new one, never a partial file, and must not leave the shared fixed `.tmp` name behaving as a hazard.
+    │ 2. Concurrency safety: make the read-modify-write cycle in the mutating commands atomic across processes. Suggested design: an exclusive lock (e.g. a `${path}.lock` file created with the 'wx' flag, holding the pid) taken around load -> mutate -> save, with retry/backoff up to a timeout, stale-lock detection (owner pid no longer alive, and/or age threshold) with safe takeover, and always released in a finally (also on validation errors, which throw before save). Expose something like `update(fn, path)` / `withLock(fn, path)` in src/store.js so cli.js mutating commands use it, and keep load()/save() usable for reads and tests. Reads (list/balances/settle) can stay lock-free because rename is atomic. Because command functions in cli.js are synchronous, the lock can be synchronous (use Atomics.wait on a SharedArrayBuffer for sleeping between retries, not a busy loop) or you may restructure to async, your call, but keep run() returning the exit code as today unless you update every test accordingly. Keep zero dependencies. Give a clear error (exit code 1 via the existing non-UsageError path, message like "Could not lock data file ...") if the lock can't be acquired within the timeout.
+    │ 3. Tests that SHOW each problem is fixed (they should fail against the old code and pass now):
+    │    - Crash safety: e.g. simulate a crash mid-write (a child process, or inject a failure after partial write / before rename, via a small test seam or by killing a child process with SIGKILL while it writes a large payload repeatedly) and assert data.json is always either the complete old or complete new valid JSON and never partial/corrupt; assert no stray temp files remain after failures; assert unique temp names so two concurrent saves can't clobber each other's temp file.
+    │    - Concurrency: spawn many real child processes (node:child_process, e.g. 8-20 concurrent `node src/cli.js add-expense ...` or add-person runs with SPLITCASH_DATA set to a temp file) and assert that ALL expenses are present afterwards, with unique ids 1..N and nextId N+1; also a test for stale-lock takeover (a lock file left by a dead pid) and for the lock timeout error. Keep the tests reasonably fast and not flaky (generous timeouts, deterministic assertions).
+    │    - Also keep existing behaviour: validation errors leave the file byte-for-byte unchanged and release the lock; run `npm test` at the end and make sure everything passes (86 existing + your new ones).
+    │ 4. Note src/cli.js has a shebang and a main guard that uses realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)), so `node src/cli.js ...` works for child processes. It is not chmod +x (the shell denied chmod), so always invoke via `node`.
+    │ 5. Update README.md briefly: a short note on crash-safe saves and locking (mention the `.lock` file and that it can be deleted if a crash left it behind, though stale locks are auto-detected). Don't add other README content.
+    │ 
+    │ ## Constraints
+    │ - No dependencies, ES modules, node:test, Node built-ins only.
+    │ - Don't change the data format beyond what is needed; existing data.json files must keep loading.
+    │ - Don't commit anything.
+    │ - Be honest in your final report: list exactly which files changed, how you verified (paste the final `npm test` totals), which tests demonstrably fail against the old code (if you checked), and any residual limitations (e.g. NFS, lock timeout/stale-lock heuristics, pid reuse).
+    ↳ Opus 5.5 ⏺ Read src/store.js
+    ↳ Opus 5.5 ⏺ Read src/cli.js
+    ↳ Opus 5.5 ⏺ Read test/store.test.js
+    ↳ Opus 5.5 ⏺ Read README.md
+    ↳ Opus 5.5 ⏺ Read package.json
+    ↳ Opus 5.5 ⏺ Read test/cli.test.js
+    ↳ Opus 5.5 ⏺ Grep test/cli.test.js
+    ↳ Opus 5.5 ⏺ Write src/store.js
+    ↳ Opus 5.5 ⏺ Edit src/store.js
+    ↳ Opus 5.5 ⏺ Edit src/store.js
+    ↳ Opus 5.5 ⏺ Edit src/cli.js
+    ↳ Opus 5.5 ⏺ Edit src/cli.js
+    ↳ Opus 5.5 ⏺ Edit src/cli.js
+    ↳ Opus 5.5 ⏺ Edit src/cli.js
+    ↳ Opus 5.5 ⏺ Edit src/cli.js
+    ↳ Opus 5.5 ⏺ Write test/safety.test.js
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/734230855956/scratchpad/be…
+    ↳ Opus 5.5 ⏺ Bash cp -R /private/tmp/claude-501/s/734230855956/scratchpad/bench/router /…
+    ↳ Opus 5.5 ⏺ Read src/balances.js
+    ↳ Opus 5.5 ⏺ Read src/settle.js
+    ↳ Opus 5.5 ⏺ Read src/cli.js
+    ↳ Opus 5.5 ⏺ Write /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/src/store.j…
+    ↳ Opus 5.5 ⏺ Write /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/src/balance…
+    ↳ Opus 5.5 ⏺ Write /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/src/settle.…
+    ↳ Opus 5.5 ⏺ Write /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/package.jso…
+    ↳ Opus 5.5 ⏺ Bash cp src/cli.js /private/tmp/claude-501/s/209766413921/scratchpad/oldche…
+    ↳ Opus 5.5 ⏺ Bash mkdir /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/test
+    ↳ Opus 5.5 ⏺ Bash cp test/safety.test.js /private/tmp/claude-501/s/209766413921/scratchp…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/209766413921/scratchpad/ol…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/209766413921/scratchpad/ol…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/209766413921/scratchpad/ol…
+    ↳ Opus 5.5 ⏺ Edit /private/tmp/claude-501/s/209766413921/scratchpad/oldcheck/src/store.j…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/209766413921/scratchpad/ol…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/734230855956/scratchpad/be…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/734230855956/scratchpad/be…
+    ↳ Opus 5.5 ⏺ Bash npm test --prefix /private/tmp/claude-501/s/734230855956/scratchpad/be…
+    ↳ Opus 5.5 ⏺ Edit README.md
+    ↳ Opus 5.5 ⏺ Edit README.md
+    ↳ Opus 5.5 ⏺ Glob .
+Per the brief, I'll check the helper's result by running the suite myself.
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail|duration_ms)|error:"
+
+Both problems are fixed, and I re-ran the suite myself: 101 of 101 tests pass (your 86 plus 15 new ones). The new tests are in `test/safety.test.js`. I didn't read the changed code line by line.
+
+**Crash safety.** `save()` used to write to one fixed `data.json.tmp` shared by every process, and never flushed to disk. Each save now writes a uniquely named temp file next to `data.json`, flushes it, renames it over `data.json`, then flushes the folder. If anything fails, the temp file is deleted. A crash leaves either the complete old file or the complete new one.
+
+**Lost updates.** `add-person`, `rename-person`, `add-expense` and `remove-expense` each loaded, changed and saved with no lock. They now run inside `update()`, which holds an exclusive `data.json.lock` for the whole cycle. The lock is released on every path, including validation errors.
+- Waiting commands retry for up to 10 seconds and then fail with `Could not lock data file …` (exit 1).
+- A lock left by a dead process, or one older than 60 seconds, is taken over safely.
+- Read-only commands don't lock.
+
+**Do the tests show the fixes?** For the concurrency problem, yes. The helper ran the new tests against the old save code in a scratch copy, and 11 of 15 failed.
+- **With the shared temp file:** the concurrent tests failed with ENOENT errors.
+- **With unique temp names but no lock:** `add-expense` kept only 11 of 16 expenses and `add-person` only 9 of 12 people. So the lock is what fixes the lost updates.
+- **Killing a writer mid-save:** this test also passes on the old code, because the old rename was already safe against that. The real crash gap was the missing disk flush on power loss, which a test can't simulate. The tests only check that the temp file is complete before the rename.
+
+**Limits**
+- The lock is only reliable on a local disk, not on network filesystems.
+- If a crashed command's process id gets reused, others wait up to 60 seconds before taking over its lock.
+- On macOS, `fsync` doesn't force the drive cache, so power-loss durability there is weaker than on Linux.
+- If you hit a stuck lock, delete `data.json.lock`. The README now says so.
+
+Changed files: `src/store.js`, `src/cli.js`, `test/safety.test.js` (new) and `README.md` (a short note on crash-safe saves and the lock file). Nothing is committed.
+
+The README still doesn't document the other commands or `--json`.
+  ✓ Sonnet 5.5 + Opus 5.5 helper · $1.09 · 3 calls · 313.5s · 5h limit 33%
+  saved ~28% vs all-Opus (~$1.52, est.)
+  main $0.108 · Opus helper $0.983 · classifier $0.0007
+  1 tool call(s) blocked by permissions: Bash
+› add export-csv <file>, which writes all expenses as CSV (id, date, payer, amount, among, description). Descriptions can contain commas, quotes and newlines, so escape them correctly. Add tests.
+  routing → Sonnet 5.5 · task · "New CLI feature with standard CSV escaping and tests"
+  · classifier: task, needs sonnet · 4.5s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Grep src/cli.js
+  ⏺ Read src/cli.js
+  ⏺ Read src/cli.js
+  ⏺ Write src/csv.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Write test/export.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+`export-csv <file>` is in, and all 116 tests pass (30 new, covering CSV escaping and the new command).
+
+**Expenses had no date.** You asked for a `date` column, but nothing stored one. `add-expense` now records the local calendar date as `YYYY-MM-DD`, and `list --json` includes it for new expenses. Expenses saved before this change have no date and export with that column empty. Say so if you'd rather pass the date explicitly or use UTC.
+
+**The CSV file**
+- **Columns:** the header is `id,date,payer,amount,among,description`, and rows end in CRLF as RFC 4180 specifies.
+- **`amount`:** a decimal such as `12.50`, not cents.
+- **`among`:** the stored participants, joined with `;`.
+- **Quoting:** a field is quoted if it contains a comma, a double quote, a line break, or leading or trailing spaces. Quotes inside are doubled. This also covers names with commas or quotes.
+- **Overwriting:** it refuses to overwrite an existing file unless you pass `--force` (the flag can go anywhere). This was my call, to avoid clobbering a file by accident.
+- **Errors:** it exits 1 if the path can't be written, including a missing folder or a path that is a directory.
+- **Data file:** it only reads it, never changes it, and takes no lock.
+
+**Tests** (`test/export.test.js`): a separate small RFC 4180 reader parses the written file, so the check doesn't rely on my own writer. Descriptions with commas, quotes, `\n`, `\r\n`, a lone `\r`, a lone `"`, `=1+1` and unicode all survive the round trip. The rest cover exact output, amounts, legacy and empty data, removed expenses, overwrite protection and bad arguments. The CLI tests use a fixed clock, so the date is always `2024-03-05`.
+
+Existing tests that listed the stored expense fields now include `date`. One failure on the way was the directory case: it said "already exists" instead of reporting a directory, so I fixed the code.
+
+Two limits:
+- A description starting with `=`, `+`, `-` or `@` is exported as typed. Excel and Sheets may treat it as a formula when you open the file. I left it alone because changing the text would corrupt the data.
+- `;` is the separator in `among`, so a person whose name contains `;` would look ambiguous there.
+
+The README still doesn't mention `export-csv`, `--json` or most other commands.
+  ✓ Sonnet 5.5 · $0.275 · 21 calls · 94.9s · 5h limit 36%
+  saved ~50% vs all-Opus (~$0.548, est.)
+  main $0.274 · classifier $0.0007
+› what's the difference between fs.writeFile and fs.writeFileSync? one line each
+  routing → Haiku 5.5 side answer (outside the session) · question · "General Node.js API definition, answerable without the project"
+  · classifier: question, needs haiku · 3.4s · $0.0006
+  · route: side — general question: one-off Haiku call outside the session
+fs.writeFile is asynchronous: it takes a callback or returns a promise and doesn't block the event loop.
+fs.writeFileSync is synchronous: it blocks until the write finishes and returns or throws directly.
+  ✓ Haiku 5.5 (side) · $0.0012 · 1 call · 2.8s · 5h limit 36%
+  saved ~96% vs all-Opus (~$0.028, est.)
+  Haiku side $0.0006 · classifier $0.0006
+› support uneven splits: add-expense takes an optional --shares alice=2,bob=1 flag that splits by weight instead of evenly. It can't be combined with --among. Exact-cents rules still apply. Update balances and add tests.
+  routing → Sonnet 5.5 · task · "Ordinary feature with tests; weighted split rounding is routine"
+  · classifier: task, needs sonnet · 4.2s · $0.0007
+  · route: main — normal work on the warm main session
+Now I'll look at the current argument parsing and `addExpense` before extending them.
+  ⏺ Read src/cli.js
+
+First the pure split logic: a weighted split in `balances.js`, using the largest-remainder rule with BigInt so large amounts can't overflow.
+  ⏺ Write src/balances.js
+
+Now the CLI: parse `--shares`, reject combining it with `--among`, and carry weights through rename, `list`, `balances` and the CSV export.
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Grep src/cli.js
+  ⏺ Write test/shares.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+The one failure is my own arithmetic: 5.00 split 1,000,000 to 1 gives bob 500 cents, not 499,999. I'm correcting the expectation.
+  ⏺ Edit test/shares.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+
+`add-expense` now takes `--shares alice=2,bob=1`, and all 146 tests pass (30 new, in `test/shares.test.js`).
+
+**Usage**
+- `splitcash add-expense <payer> <amount> <description> --shares ann=2,bob=1`, or `--shares=ann=2,bob=1`. The flag can go anywhere.
+- Only the people listed take part, as with `--among`. The payer doesn't have to be one of them.
+- Weights must be whole numbers of 1 or more.
+
+**Exact cents (largest-remainder rule)**
+- Each person first gets the rounded-down proportional amount. The cents still unassigned then go one each to the people with the largest fractional remainders.
+- Ties go to whoever comes first in people order.
+- Shares always add up to exactly the total, and each is within one cent of the exact proportion. Equal weights give exactly the same result as the even split.
+- It uses BigInt, so large amounts or weights can't overflow, and a test covers amounts near the safe-integer limit.
+- Example: 10.00 split 2:1 gives 6.67 and 3.33, because the 2-share person has the larger remainder.
+- This differs from the even split, where the leftover cent goes to the first person listed. Here it goes to the largest remainder, so 1 cent split 1:3 goes to the 3-share person.
+
+**Rejected with exit code 2, nothing saved**
+- **Combined with `--among`:** `--among and --shares cannot be combined`.
+- **Bad weights:** `0`, `-1`, `1.5`, `two`, empty, or too large for an integer.
+- **Bad names or entries:** an entry without `=`, an empty name, a name listed twice, or an unknown person.
+- **Bad flag use:** a missing value, or `--shares` given twice.
+
+**What now knows about weights**
+- **Storage:** the expense stores `shares: [{ name, weight }]` in people order, plus the usual `participants`. Expenses without the flag are unchanged, with no `shares` key.
+- **`balances`, `settle`, `list --json`:** `balances(people, expenses)` accepts `shares` on an expense, and so do `balances` and `settle` through it. `list --json` includes them.
+- **Human `list`:** it shows `(shares bob=2, cy=1)`.
+- **`rename-person`:** it now updates names inside shares. I added this since otherwise a rename would silently break the expense.
+- **`export-csv`:** the `among` column shows `bob=2;cy=1` for weighted expenses.
+
+**Tests:** the unit tests cover:
+- rounding and ties
+- a randomized check that shares sum exactly and stay within one cent
+- exact fits
+- single-person and huge-weight cases
+- invalid input
+
+The CLI tests cover:
+- stored shape, flag forms and positions
+- balances and settle
+- list, rename and CSV
+- all 18 rejection cases
+
+I didn't update the README, which still doesn't cover `--shares` or most other commands.
+  ✓ Sonnet 5.5 · $0.387 · 16 calls · 130.7s · 5h limit 39%
+  saved ~50% vs all-Opus (~$0.772, est.)
+  main $0.387 · classifier $0.0007
+› add remove-person <name>. Refuse if the person is the payer or in the split of any expense, with a clear message saying how many expenses mention them. Add tests.
+  routing → Sonnet 5.5 · task · "New CLI command with guard checks and tests"
+  · classifier: task, needs sonnet · 4.3s · $0.0006
+  · route: main — normal work on the warm main session
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Write test/remove-person.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail)|error:|!==|should|^ [-+]"
+`remove-person <name>` is in, and all 161 tests pass (15 new, in `test/remove-person.test.js`).
+
+**What it does**
+- It removes the person from the people list.
+- It refuses when the person is the payer, or in the split of any expense, including a split set with `--among` or `--shares`. Someone split among everyone counts as mentioned.
+- The refusal message gives the count and the expense ids, for example: `Cannot remove bob: mentioned in 3 expenses (#1, #3, #4) as payer or in the split. Remove those expenses first with remove-expense <id>.`
+  - The ids list is cut off after 10 with `...`, and the count stays exact.
+  - It says "1 expense" when there is one.
+- On a refusal the exit code is 2 and the data file is byte-for-byte unchanged.
+- Unknown names, a blank name, and a wrong number of arguments are rejected the same way. Names are case-sensitive and surrounding spaces are ignored.
+- It runs under the same file lock as the other commands that change data.
+
+**Someone added after an expense** isn't recorded in that expense, so they can be removed even though earlier expenses exist. A test confirms the older expenses are untouched and balances stay correct.
+
+**Other tests**
+- Removal works once the mentioning expenses are removed with `remove-expense`.
+- Ids and `nextId` stay stable.
+- People order is kept.
+- The name can be added again.
+- `list --json` reflects the removal.
+
+The README still doesn't list `remove-person`, `--shares`, `--json`, `export-csv` or most other commands. A short command reference would be worth adding, and I can write it if you want.
+  ✓ Sonnet 5.5 · $0.129 · 6 calls · 40.6s · 5h limit 41%
+  saved ~50% vs all-Opus (~$0.256, est.)
+  main $0.128 · classifier $0.0006
+› update the README to document every command with a short example for each
+  routing → Sonnet 5.5 · task · "Documentation edit across the CLI's commands; mechanical"
+  · classifier: task, needs sonnet, about current work · 5.6s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Read README.md
+  ⏺ Write README.md
+I rewrote `README.md` to document every command with an example, but I didn't run the examples against the real program. The example outputs come from how the code behaves and from similar cases in the tests. If you want, I can run the whole quick start against a temp file and check them.
+
+The README now has:
+- **Quick start**: a short session, and a note that you run it with `node src/cli.js` or `npm link` to get a `splitcash` command.
+- **Every command** with a usage line, example output and its main rules: `add-person`, `rename-person`, `remove-person`, `add-expense` (with `--among` and `--shares`), `remove-expense`, `list`, `balances`, `settle`, `export-csv`, and `--json`. The examples run on one running data set: ann, bob and cy, a 30.00 dinner and a 9.00 taxi split between bob and cy.
+- **Exact-cents rules**: for both even and weighted splits.
+- **`settle`**: when the result is truly the minimum number of payments (up to 20 people with non-zero balances) and when it's a heuristic.
+- **Exit codes**: 0 for success, 2 for invalid input, 1 for anything else.
+- **Data**: the file shape now includes `nextId`, `id`, `date` and `shares`, with a note that older files still load. The crash-safety and lock paragraph is kept, with a note that locking is only reliable on local disks.
+- **Layout**: now lists all the source files.
+
+**`chmod +x`:** the `chmod +x src/cli.js` step from earlier was never run, because the shell was denied then. I believe `npm link` makes the bin file executable itself, but I haven't tried it, so the README tells you to use `node src/cli.js` otherwise.
+  ✓ Sonnet 5.5 · $0.136 · 3 calls · 45.6s · 5h limit 42%
+  saved ~50% vs all-Opus (~$0.270, est.)
+  main $0.135 · classifier $0.0007
+› run the full test suite and tell me the result
+  routing → Sonnet 5.5 · task · "Running the project's test suite needs command execution, routine work"
+  · classifier: task, needs sonnet · 4.8s · $0.0007
+  · route: main — normal work on the warm main session
+  ⏺ Bash npm test 2>&1 | grep -E "^not ok|^# (tests|pass|fail|skipped|cancelled|duration_…
+All 161 tests pass. None failed, were skipped or were cancelled, and the run took about 3.7 seconds.
+
+The README was the only thing that changed since the last full run, so the count is the same as after `remove-person`.
+
+I haven't run the README's example commands against the real program. Say if you want me to check them.
+  ✓ Sonnet 5.5 · $0.041 · 2 calls · 9.6s · 5h limit 43%
+  saved ~49% vs all-Opus (~$0.080, est.)
+  main $0.040 · classifier $0.0007

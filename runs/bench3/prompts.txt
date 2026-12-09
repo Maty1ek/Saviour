@@ -1,0 +1,20 @@
+quick one: mutex vs semaphore, what's the difference? 3 lines max
+how does seat reservation work in this code right now? short
+customers buying several tickets at once are undercharged on the service fee. fix it and add a test
+add tests for the edge cases in events.js and cart.js that aren't covered yet
+add a public GET /events route that lists every event with id, name, priceCents and seats left. no login needed. add a test
+I want discount coupons. Plan it, don't code yet. Requirements: src/coupons.js exports createCoupon({ code, percentOff, amountOffCents, waiveFee, minSubtotalCents, expiresAt, maxUses }) (at most one of percentOff or amountOffCents; waiveFee: true waives the service fee and can be combined with either; the rest optional; expiresAt is an ISO date string), and checkout takes an optional couponCode: checkout({ customerId, lines, couponCode }). The discount applies to the ticket subtotal and the 5% service fee is computed on the discounted subtotal. An unknown, expired or used-up coupon, or a subtotal under the minimum, makes checkout throw without charging anything or keeping any seats. The order records the coupon code and the discount. Write the plan to PLAN.md.
+looks good, build it with tests
+why does the fee come after the discount and not before? one or two lines
+we oversold a sold-out show last night: two people got the last seat. fix it so seats can never be oversold, even when checkouts run at the same time, and add a test that proves it
+where are we? what's done and what's left? short
+rename the function seatsLeft to remainingSeats everywhere (code and tests). keep the seatsLeft field in the JSON responses as it is
+I'm worried about server.js. can a customer see or refund someone else's order? check it and fix whatever's wrong, with tests
+events can now have an optional maxPerCustomer: createEvent({ ..., maxPerCustomer }). checkout throws if a customer's tickets for that event, across all their orders, would go over it. add tests
+what's an idempotency key and when do payment APIs need one? short
+update the README: document coupons, maxPerCustomer and the GET /events route
+refunds need to support partial amounts: refund(orderId, cents, actor). The total refunded can never exceed what the customer paid, not even when two refunds run at the same time. Track refundedCents on the order and set status to "refunded" only when it's fully refunded, "partially_refunded" otherwise. Update the server route (body: { orderId, cents }) and the tests.
+GET /events/<id>/seats for an event that doesn't exist returns 400. it should be 404 with an error message. fix it and add a test
+review the whole codebase for bugs we haven't fixed yet. list them by severity with file:line. don't fix anything
+fix the critical and high ones from your review, with tests
+write a CHANGELOG.md entry for today's changes, short bullets grouped by Added / Fixed / Security

@@ -1,0 +1,186 @@
+{
+ "name": "splitcash (bench), 20 prompts",
+ "source": "plain Claude Code on Opus 5.5, 2026-12-05",
+ "turns": [
+  {
+   "kind": "build",
+   "prompt": "set up a new Node project here called splitcash: a command-line app for splittin",
+   "calls": 4,
+   "add": 36208,
+   "out": 4012,
+   "read": 100413,
+   "ctxStart": 32117
+  },
+  {
+   "kind": "build",
+   "prompt": "add src/cli.js with the commands add-person <name>, add-expense <payer> <amount>",
+   "calls": 3,
+   "add": 7668,
+   "out": 7012,
+   "read": 116679,
+   "ctxStart": 36920
+  },
+  {
+   "kind": "question",
+   "prompt": "what's the difference between process.exitCode and process.exit()? short answer",
+   "calls": 1,
+   "add": 728,
+   "out": 210,
+   "read": 43876,
+   "ctxStart": 44608
+  },
+  {
+   "kind": "build",
+   "prompt": "add src/balances.js exporting a pure function balances(people, expenses), where ",
+   "calls": 3,
+   "add": 12840,
+   "out": 12338,
+   "read": 143125,
+   "ctxStart": 44998
+  },
+  {
+   "kind": "fix",
+   "prompt": "make add-expense validate its input: reject an unknown payer, zero, negative or ",
+   "calls": 3,
+   "add": 2658,
+   "out": 5382,
+   "read": 180194,
+   "ctxStart": 58358
+  },
+  {
+   "kind": "question",
+   "prompt": "what does Intl.NumberFormat do? one line",
+   "calls": 1,
+   "add": 811,
+   "out": 108,
+   "read": 64396,
+   "ctxStart": 65211
+  },
+  {
+   "kind": "build",
+   "prompt": "let add-expense take an optional --among alice,bob flag so an expense is split o",
+   "calls": 4,
+   "add": 8415,
+   "out": 7613,
+   "read": 266796,
+   "ctxStart": 65382
+  },
+  {
+   "kind": "build",
+   "prompt": "add src/settle.js exporting settle(balances), which takes the object returned by",
+   "calls": 8,
+   "add": 18083,
+   "out": 14458,
+   "read": 665569,
+   "ctxStart": 74471
+  },
+  {
+   "kind": "build",
+   "prompt": "expenses need stable ids. give each expense an id, show it in list, and add a re",
+   "calls": 7,
+   "add": 16149,
+   "out": 11400,
+   "read": 669503,
+   "ctxStart": 92706
+  },
+  {
+   "kind": "status",
+   "prompt": "run the full test suite and tell me the result",
+   "calls": 2,
+   "add": 1002,
+   "out": 205,
+   "read": 216522,
+   "ctxStart": 108672
+  },
+  {
+   "kind": "build",
+   "prompt": "add rename-person <old> <new>, which also updates every expense that mentions th",
+   "calls": 4,
+   "add": 8158,
+   "out": 7221,
+   "read": 448552,
+   "ctxStart": 109000
+  },
+  {
+   "kind": "question",
+   "prompt": "when should I use a Map instead of a plain object in JavaScript? short answer",
+   "calls": 1,
+   "add": 663,
+   "out": 426,
+   "read": 117014,
+   "ctxStart": 117681
+  },
+  {
+   "kind": "build",
+   "prompt": "add a --json flag to list, balances and settle that prints machine-readable JSON",
+   "calls": 5,
+   "add": 10774,
+   "out": 7264,
+   "read": 610198,
+   "ctxStart": 118151
+  },
+  {
+   "kind": "risky",
+   "prompt": "saving data.json isn't safe: if the process crashes mid-write the file can end u",
+   "calls": 12,
+   "add": 35025,
+   "out": 28030,
+   "read": 1790701,
+   "ctxStart": 129319
+  },
+  {
+   "kind": "build",
+   "prompt": "add export-csv <file>, which writes all expenses as CSV (id, date, payer, amount",
+   "calls": 9,
+   "add": 22002,
+   "out": 17058,
+   "read": 1549639,
+   "ctxStart": 164970
+  },
+  {
+   "kind": "question",
+   "prompt": "what's the difference between fs.writeFile and fs.writeFileSync? one line each",
+   "calls": 1,
+   "add": 1296,
+   "out": 122,
+   "read": 185478,
+   "ctxStart": 186778
+  },
+  {
+   "kind": "build",
+   "prompt": "support uneven splits: add-expense takes an optional --shares alice=2,bob=1 flag",
+   "calls": 13,
+   "add": 30600,
+   "out": 25117,
+   "read": 2579948,
+   "ctxStart": 186979
+  },
+  {
+   "kind": "build",
+   "prompt": "add remove-person <name>. Refuse if the person is the payer or in the split of a",
+   "calls": 3,
+   "add": 7150,
+   "out": 5789,
+   "read": 660038,
+   "ctxStart": 218694
+  },
+  {
+   "kind": "edit",
+   "prompt": "update the README to document every command with a short example for each",
+   "calls": 5,
+   "add": 11173,
+   "out": 7400,
+   "read": 1140624,
+   "ctxStart": 225134
+  },
+  {
+   "kind": "status",
+   "prompt": "run the full test suite and tell me the result",
+   "calls": 2,
+   "add": 835,
+   "out": 214,
+   "read": 472017,
+   "ctxStart": 236324
+  }
+ ]
+}

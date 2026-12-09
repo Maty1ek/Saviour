@@ -1,0 +1,1 @@
+{"active":true,"check":"npm test","blocks":0,"maxBlocks":2,"timeoutMs":180000,"baseline":null,"result":{"ok":true,"cmd":"npm test","code":0,"ms":6957,"tries":0}}

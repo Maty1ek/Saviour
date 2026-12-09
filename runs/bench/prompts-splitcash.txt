@@ -1,0 +1,30 @@
+set up a new Node project here called splitcash: a command-line app for splitting shared expenses in a group. ES modules, no dependencies, node:test, "npm test" runs everything. Add src/store.js that loads and saves the data (people and expenses) as JSON in data.json in the current folder; the SPLITCASH_DATA env var overrides the path, and tests should always use a temp file. Add a short README and tests for the store.
+add src/cli.js with the commands add-person <name>, add-expense <payer> <amount> <description> and list. Amounts are typed like 12.50 but stored as integer cents, and an expense is split evenly among everyone. Add a "splitcash" bin entry in package.json and tests for each command.
+what's the difference between process.exitCode and process.exit()? short answer
+add src/balances.js exporting a pure function balances(people, expenses), where people is an array of names and each expense is { payer, cents, among } (among is an optional array of names and defaults to everyone). It returns an object mapping each name to their net balance in cents (positive means they are owed money). Splits must add up to the exact total even when it doesn't divide evenly, like 10.00 among 3 people: assign leftover cents deterministically, and the balances must always sum to exactly 0. Add a balances command and thorough tests, including tricky rounding cases.
+make add-expense validate its input: reject an unknown payer, zero, negative or malformed amounts (like 12.345, abc, -5, 1e3) and a missing description, with clear error messages and a non-zero exit code. Add tests.
+what does Intl.NumberFormat do? one line
+let add-expense take an optional --among alice,bob flag so an expense is split only among those people. Reject unknown names. Store it on the expense, make the balances command respect it, and add tests.
+add src/settle.js exporting settle(balances), which takes the object returned by balances() and returns a list of payments { from, to, cents } that settles everyone up with as few payments as possible. Write in a comment whether your approach is truly optimal or a heuristic, and why. Add a settle command that prints the payments, and tests, including one that checks applying the payments brings every balance to exactly 0.
+expenses need stable ids. give each expense an id, show it in list, and add a remove-expense <id> command. Add tests.
+run the full test suite and tell me the result
+add rename-person <old> <new>, which also updates every expense that mentions the old name (as payer or in among). Reject renaming to a name that already exists. Add tests.
+when should I use a Map instead of a plain object in JavaScript? short answer
+add a --json flag to list, balances and settle that prints machine-readable JSON instead of the human-readable output. Add tests.
+saving data.json isn't safe: if the process crashes mid-write the file can end up corrupt, and two splitcash commands running at the same time can lose an expense. fix both properly and add tests that show each problem is fixed.
+add export-csv <file>, which writes all expenses as CSV (id, date, payer, amount, among, description). Descriptions can contain commas, quotes and newlines, so escape them correctly. Add tests.
+what's the difference between fs.writeFile and fs.writeFileSync? one line each
+support uneven splits: add-expense takes an optional --shares alice=2,bob=1 flag that splits by weight instead of evenly. It can't be combined with --among. Exact-cents rules still apply. Update balances and add tests.
+add remove-person <name>. Refuse if the person is the payer or in the split of any expense, with a clear message saying how many expenses mention them. Add tests.
+update the README to document every command with a short example for each
+run the full test suite and tell me the result
+add multi-currency support: add-expense takes an optional --currency EUR (default is the group's base currency, USD), and set-rate <currency> <rate> stores how many base units one unit of that currency is worth. Balances and settle work in the base currency. Converting must keep the exact-cents rules: per expense, the shares must sum to the converted total and balances must still sum to exactly 0. Reject expenses in a currency with no rate. Add tests.
+what is banker's rounding? two lines max
+add history <name>, which lists every expense involving that person with their share of each and a running total. Add tests.
+add payment <from> <to> <amount> to record a settle-up payment between two people. It changes balances but isn't an expense. Show payments in list, and include them in settle and the --json output. Add tests.
+review the whole codebase for bugs and missed edge cases, especially rounding, input validation, and data corruption. Fix every real problem you find and add a test for each one. Tell me what you fixed.
+what does npm pkg set do? one line
+add an undo command that reverts the last change (an expense, a payment, a person change or a rate change). Running undo again reverts the change before that. Add tests.
+refactor src/cli.js so each command lives in its own file under src/commands/. Behaviour must stay exactly the same, and all tests must keep passing.
+how do I run only one test file with node:test? one line
+run the full test suite and give me a final summary: every feature, the number of tests, and anything you think is still weak

@@ -1,0 +1,764 @@
+saviour · /private/tmp/claude-501/s/734230855956/scratchpad/bench/opus
+  pinned to Opus 5.5 · /help for commands
+› set up a new Node project here called splitcash: a command-line app for splitting shared expenses in a group. ES modules, no dependencies, node:test, "npm test" runs everything. Add src/store.js that loads and saves the data (people and expenses) as JSON in data.json in the current folder; the SPLITCASH_DATA env var overrides the path, and tests should always use a temp file. Add a short README and tests for the store.
+  pinned → Opus 5.5
+  ⏺ Bash ls -la && node --version
+  ⏺ Write package.json
+  ⏺ Write src/store.js
+  ⏺ Write test/store.test.js
+  ⏺ Write README.md
+  ⏺ Write .gitignore
+  ⏺ Bash npm test 2>&1 | tail -15 && ls
+The splitcash project is set up and `npm test` passes all 12 tests. No `data.json` was left in the project folder afterwards. I haven't committed anything.
+
+**What's there:**
+- **`package.json`**: ES modules, no dependencies, and `npm test` runs `node --test`, which finds every `*.test.js` file automatically.
+- **`src/store.js`**:
+  - `dataPath()` returns the `SPLITCASH_DATA` path if it's set, otherwise `data.json` in the current folder. It checks each time it's called, so changing the variable takes effect straight away.
+  - `load(file?)` returns empty data (`{ people: [], expenses: [] }`) if the file doesn't exist yet. If the file isn't valid JSON, or `people`/`expenses` aren't lists, it stops with an error naming the file.
+  - `save(data, file?)` writes a temporary file and then renames it over `data.json`, so a crash mid-save can't leave a half-written file. It also creates any missing folders in the path.
+- **`test/store.test.js`**: each test gets its own new temp folder with `SPLITCASH_DATA` pointing into it. The folder is deleted and the variable restored after every test. The tests cover the path override, the missing-file case, saving and loading back, overwriting, bad files, and passing a path directly.
+- **`README.md`**: what the app is, how the data file and `SPLITCASH_DATA` work, and how to run the tests.
+- **`.gitignore`**: ignores `data.json` and the temporary files left by an interrupted save.
+
+The only requirement listed is Node 20 or newer, and I tested on Node 22. There's no actual command-line entry point (`bin`) yet, so the store is the only working part so far.
+  ✓ Opus 5.5 · $0.390 · 8 calls · 38.0s · 5h limit 8%
+  main $0.390 · Claude Code background $0.0001
+› add src/cli.js with the commands add-person <name>, add-expense <payer> <amount> <description> and list. Amounts are typed like 12.50 but stored as integer cents, and an expense is split evenly among everyone. Add a "splitcash" bin entry in package.json and tests for each command.
+  pinned → Opus 5.5
+  ⏺ Write src/cli.js
+  ⏺ Write test/cli.test.js
+  ⏺ Edit package.json
+  ⏺ Edit README.md
+  ⏺ Bash chmod +x src/cli.js && npm test 2>&1 | grep -E "^# (tests|pass|fail)|^not ok" ; …
+  ⏺ Bash npm test 2>&1 | tail -12
+I added `src/cli.js` with the three commands, the `splitcash` bin entry and tests for each command. `npm test` passes all 30 tests (12 store, 18 CLI), and they all use temp data files.
+
+**How it works:**
+- **`add-person <name>`** adds someone to the group. It refuses a duplicate or blank name.
+- **`add-expense <payer> <amount> <description>`**:
+  - The payer must already be in the group.
+  - The amount is turned into cents straight from the text, so `0.29` becomes exactly 29 with no rounding errors. It must be greater than zero, with at most two decimals; inputs like `1.234`, `-5` and `1,50` are rejected.
+  - Everything after the amount becomes the description, so `pizza and drinks` works without quotes.
+- **`list`** shows the people, each expense with how many ways it's split, and the total.
+- Errors go to stderr and the command exits with code 1. Running it with no command or an unknown one prints the usage text.
+
+**A choice you might want changed:** each expense saves the list of people in the group when it's added (a `splitAmong` field). Someone who joins later doesn't share in earlier expenses. If you'd rather "everyone" mean whoever is in the group now, I can drop that field and work out the split when it's needed.
+
+**Tests:** besides calling the commands directly, one test runs `src/cli.js` as a real process to check the bin script, the exit codes and stderr. The README now has a usage section.
+
+**Couldn't do:** this session can't approve commands, so `chmod +x src/cli.js` was blocked. `npm link` or `npm install` makes the bin executable on its own, and `node src/cli.js` works regardless. To run `./src/cli.js` directly, or to save the executable bit in git, run `chmod +x src/cli.js` yourself. I haven't committed anything.
+  ✓ Opus 5.5 · $0.225 · 7 calls · 58.3s · 5h limit 9%
+  1 tool call(s) blocked by permissions: Bash
+› what's the difference between process.exitCode and process.exit()? short answer
+  pinned → Opus 5.5
+`process.exit(code)` stops the process immediately. Anything still pending gets cut off: timers, callbacks, and output to stdout/stderr that hasn't been written yet (when it's a pipe or file). That can lose the end of your output.
+
+`process.exitCode = code` only sets the code to use later. Node keeps running until it has nothing left to do, then exits with that code, so all output gets written first.
+
+That's why `src/cli.js` uses `process.exitCode`: an error message or a long `list` output won't get cut off when stdout is piped. Use `process.exit()` only when you really need to stop right away, for example because something is keeping the process alive.
+  ✓ Opus 5.5 · $0.019 · 1 call · 3.6s · 5h limit 9%
+› add src/balances.js exporting a pure function balances(people, expenses), where people is an array of names and each expense is { payer, cents, among } (among is an optional array of names and defaults to everyone). It returns an object mapping each name to their net balance in cents (positive means they are owed money). Splits must add up to the exact total even when it doesn't divide evenly, like 10.00 among 3 people: assign leftover cents deterministically, and the balances must always sum to exactly 0. Add a balances command and thorough tests, including tricky rounding cases.
+  pinned → Opus 5.5
+  ⏺ Write src/balances.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Write test/balances.test.js
+Two fixes before running: the overflow check should apply at every step (not just at the end, where precision may already be lost), and one test comment is messy.
+  ⏺ Edit src/balances.js
+  ⏺ Edit test/balances.test.js
+  ⏺ Edit test/balances.test.js
+  ⏺ Edit test/balances.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit README.md
+  ⏺ Bash npm test 2>&1 | grep -E "^# (tests|pass|fail)|^\s*not ok|AssertionError|expected…
+
+I added `src/balances.js` with the `balances(people, expenses)` function you described, plus a `balances` command. All 71 tests pass (36 new for the function, 5 new for the command).
+
+**How splitting works:** everyone pays `floor(cents / n)`. The leftover cents (always fewer than the number of people) go one each to the first people sharing the expense, in group order, meaning the order of `people`. The order of `among` makes no difference. So 10.00 among a, b, c is split 3.34 / 3.33 / 3.33. Because the shares always add up to exactly the total, the balances always sum to exactly 0.
+
+**The function:**
+- It never modifies its inputs, and the result's names come out in group order.
+- It stops with an error naming the expense for:
+  - an unknown payer, or an unknown name in `among`
+  - an empty `among`, or a name listed twice in `among`
+  - the same person twice in the group
+  - amounts that are negative, fractional, or not whole numbers
+  - totals too large to store exactly (checked at every step)
+- Names like `__proto__` or `constructor` work correctly.
+
+**The command** prints one line per person, like `alice  is owed 6.66` / `bob    owes 3.33` / `carol  settled up`. Saved expenses still use the `amount` and `splitAmong` field names, and the command converts them to `cents` and `among`. I didn't rename the saved fields; I can if you want them to match.
+
+**The tricky rounding tests include:**
+- 10.00 among 3 (with the payer inside and outside the group sharing it)
+- 1¢ and 2¢ among 3, and 3¢ among 5
+- 1.00 among 7
+- the same expense with `among` in a different order, which gives the same result
+- leftovers within a subset of the group
+- amounts near JavaScript's exact-integer limit
+- a randomized test of 500 single expenses. Each one checks that the balances sum to zero, the shares add up to the total and differ by at most 1¢, and people outside the split aren't touched.
+- another randomized test of 1,000 expenses together
+
+**One trade-off:** the extra cent always goes to whoever comes first in the group. Over many uneven expenses, the earliest-added person pays a few cents more. It's predictable and easy to explain (the README describes it). If you'd rather spread it out, I can rotate who gets the extra cent from one expense to the next.
+  ✓ Opus 5.5 · $0.378 · 12 calls · 100.0s · 5h limit 12%
+› make add-expense validate its input: reject an unknown payer, zero, negative or malformed amounts (like 12.345, abc, -5, 1e3) and a missing description, with clear error messages and a non-zero exit code. Add tests.
+  pinned → Opus 5.5
+Most of this validation is already in `add-expense`. I'll make the error messages more specific and add tests for each case at the command level. First, a look at the current code:
+  ⏺ Read src/cli.js
+
+The checks exist, but some messages are vague: `-5` and `12.345` both get a generic "Invalid amount", and a missing argument doesn't say which one is missing. I'll make each case specific.
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^# (tests|pass|fail)|^\s*not ok|error:|expected|actual"…
+
+`add-expense` now rejects every case you listed, each with its own error message. Errors go to stderr starting with `Error: `, the exit code is 1, nothing is printed to stdout and nothing is saved. All 82 tests pass.
+
+Most of these checks were already there, but some messages were vague. `-5` and `12.345` both said "Invalid amount", and a missing argument didn't say which one was missing.
+
+| Input | Error |
+|---|---|
+| `zed 5 lunch` | `Unknown person "zed": add them with add-person first` |
+| `alice 0 lunch` | `Amount must be greater than zero, got "0"` |
+| `alice -5 lunch` | `Amount must be positive, got "-5"` |
+| `alice 12.345 lunch` | `Amount "12.345" has more than two decimal places` |
+| `alice abc lunch`, `alice 1e3 lunch` | `Invalid amount "abc": use a plain number like 12.50` |
+| `alice 5` (or a blank description) | `Missing description (usage: splitcash add-expense <payer> <amount> <description>)` |
+| `alice` / no arguments | `Missing amount (…)` / `Missing payer (…)` |
+
+The arguments are checked before the payer. So `zed abc lunch` reports the bad amount, not just the unknown person.
+
+**Tests:** a new `add-expense validation` group in `test/cli.test.js` covers each case with several inputs. The malformed amounts include `12,50`, `$5`, `+5`, `.5`, `5.`, `0x10`, `Infinity` and an empty string. Every test checks the exit code, the message, that stdout is empty and that the saved data is unchanged. One test also runs the real process to confirm exit code 1 for each of your examples. I also added a test that valid amounts like `12.5`, `12` and `0.01` are still accepted.
+
+Two things are stricter than you might expect:
+- **Payer names are case-sensitive**, so `Alice` is unknown when the group has `alice`.
+- **`1.000` is rejected** for having three decimal places, even though it equals 1.00.
+
+Either is easy to relax if you'd prefer.
+  ✓ Opus 5.5 · $0.212 · 6 calls · 53.8s · 5h limit 13%
+› what does Intl.NumberFormat do? one line
+  pinned → Opus 5.5
+`Intl.NumberFormat` formats numbers to suit a locale: grouping separators, decimal marks, currency, percent and units. For example, `new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.5)` gives `"1.234,50 €"`.
+  ✓ Opus 5.5 · $0.022 · 1 call · 3.6s · 5h limit 14%
+› let add-expense take an optional --among alice,bob flag so an expense is split only among those people. Reject unknown names. Store it on the expense, make the balances command respect it, and add tests.
+  pinned → Opus 5.5
+The store and `balances` already handle a per-expense `splitAmong` list, so most of the work is parsing and validating the flag in `add-expense`.
+  ⏺ Read src/cli.js
+
+  ⏺ Edit src/cli.js
+Now `list` and the usage text:
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Edit README.md
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^# (tests|pass|fail)|^\s*not ok|error:|expected|actual"…
+
+`add-expense` now takes `--among alice,bob`, which splits the expense only among those people and saves them on the expense. The `balances` command uses them. All 101 tests pass, 19 of them new.
+
+```sh
+splitcash add-expense bob 8 taxi --among alice,bob
+# Added expense: bob paid 8.00 for taxi (split 2 ways among alice, bob)
+```
+
+**How it works:**
+- **Saving:** the names go in the expense's existing `splitAmong` field, so the saved data format hasn't changed. They're saved in group order, so the leftover-cent rule stays the same no matter how you type them. Without the flag, the expense is split among the whole group as before.
+- **Balances:** no change was needed there, because the command already passes each expense's `splitAmong` to `balances()`. The payer doesn't have to be in the list, so `alice 10 gift --among bob,carol` works.
+- **Writing the flag:** both `--among alice,bob` and `--among=alice,bob` work, anywhere in the command. Spaces around commas are ignored. If a description contains a word starting with `--`, put `--` before the description.
+- **Rejected, with a clear error and exit code 1:**
+  - unknown names, all of them listed at once: `Unknown people in --among: "zed", "yan"`
+  - an empty list, or `--among` with no names after it
+  - a name listed twice, or `--among` given twice
+  - unknown options like a typo `--amoung`
+- **Unchanged:** amounts like `-5` aren't mistaken for options, so they still get the "Amount must be positive" error.
+- **Display:**
+  - `list` names the people sharing an expense when it isn't split among the whole current group. That includes older expenses from before someone joined.
+  - Expenses for one person now say "split 1 way" instead of "1 ways".
+
+**Tests** cover:
+- the saved data, both ways of writing the flag, its position and name order
+- payers outside the split
+- `balances` results with an uneven cent split inside a subset
+- what `list` shows
+- `--` before a description
+- each kind of rejection, with a check that nothing was saved
+- one real-process run
+
+The usage text and README are updated too.
+  ✓ Opus 5.5 · $0.273 · 9 calls · 67.5s · 5h limit 15%
+› add src/settle.js exporting settle(balances), which takes the object returned by balances() and returns a list of payments { from, to, cents } that settles everyone up with as few payments as possible. Write in a comment whether your approach is truly optimal or a heuristic, and why. Add a settle command that prints the payments, and tests, including one that checks applying the payments brings every balance to exactly 0.
+  pinned → Opus 5.5
+  ⏺ Write src/settle.js
+Now the CLI command:
+  ⏺ Read src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Write test/settle.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | grep -E "^# (tests|pass|fail|duration)|^\s*not ok|error:|expecte…
+  ⏺ Bash npm test 2>&1 | tail -12
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -60
+Both failures come from the test helper, not `settle`: `randomBalances` writes `-total`, which is `-0` when the total is 0, and strict equality tells `-0` apart from `0`. I'll fix the helper:
+  ⏺ Edit test/settle.test.js
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -30
+
+  ⏺ Bash node --test --test-reporter=spec test/settle.test.js 2>&1 | head -20
+I added `src/settle.js` and a `settle` command. It gives the true minimum number of payments for up to 20 people who aren't already settled, and above that it switches to a heuristic. All 130 tests pass, 29 of them new. The first run had two failures, caused by a bug in my test helper rather than in `settle`. I fixed the helper.
+
+**Is it optimal or a heuristic?** The comment at the top of the file explains this:
+- **The minimum:** treat the payments as links between people. Each connected group must have balances adding to 0, and a group of k people needs at least k − 1 payments. Any group adding to 0 can also be settled with exactly k − 1 payments. So the minimum is the number of people with a non-zero balance, minus the most groups you can split them into where each group adds to 0.
+- **Why there's a limit:** finding that best split is NP-hard in general, so no method is fast for every group size. `settle` finds it exactly by checking every subset of people, which takes about 80 ms for 20 people.
+- **Above 20 people:** it uses "the person who owes most pays the person owed most". That always settles everyone, in at most one payment fewer than the number of people, but it isn't always minimal. The comment includes a case where it isn't: balances +5, +4, −4, −3, −2 need only 3 payments, but that rule uses 4.
+- **Determinism:** ties go to whoever comes first in the group, so the same balances always give the same payments.
+
+**The command** prints lines like `  bob    pays alice 3.33`, or `Everyone is settled up.` It uses the same balances as the `balances` command, including `--among` splits.
+
+**Tests:**
+- **Applying payments brings everyone to exactly 0:** this is checked for balances from real expenses with uneven cents, 300 random groups with large amounts, groups above the 20-person limit, and amounts near JavaScript's exact-integer limit. Every test also checks that only people who owe money pay, only people owed money receive, and amounts are positive whole cents.
+- **Optimality:**
+  - the +5, +4, −4, −3, −2 case gives 3 payments
+  - groups made of separate pairs and of three-person groups
+  - 400 random small groups, compared against a separate brute-force search for the true minimum
+  - a 20-person case, which also checks that the exact method stays fast
+- **Command level:** the printed payments are applied to the output of the `balances` command, and everyone ends at 0.
+- **Other:** ties, not changing the input, names like `__proto__`, and invalid input (balances that don't add to 0, non-integer values, totals too large to add up exactly).
+
+The two failures on the first run: my helper wrote `-total` for the last balance, which is `-0` when the total is 0, and strict equality treats `-0` as different from `0`. I changed it to `0 - total`.
+  ✓ Opus 5.5 · $0.567 · 15 calls · 137.9s · 5h limit 19%
+  1 tool call(s) blocked by permissions: Bash
+› expenses need stable ids. give each expense an id, show it in list, and add a remove-expense <id> command. Add tests.
+  pinned → Opus 5.5
+I'll use whole-number ids that are never reused, so removing #3 never lets a later expense become #3. The store will keep a `nextExpenseId` counter, and existing data without ids gets them on load. Let me check which tests compare whole expense objects:
+  ⏺ Grep test
+
+  ⏺ Read src/store.js
+  ⏺ Edit src/store.js
+  ⏺ Edit src/store.js
+Now the CLI:
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Edit README.md
+
+Now I'll update the existing tests that compare whole expense objects, then add new ones:
+  ⏺ Read test/store.test.js
+
+  ⏺ Edit test/store.test.js
+  ⏺ Edit test/store.test.js
+  ⏺ Edit test/store.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -45
+Every expense now has an id, `list` shows it, and `remove-expense <id>` deletes an expense by id. All 155 tests pass, 25 of them new.
+
+```
+Expenses:
+  #1   alice paid 10.00 for dinner (split 2 ways)
+  #10  bob paid 4.00 for taxi (split 2 ways)
+```
+
+**How ids work:**
+- Ids are whole numbers starting at 1, and they're never reused. `data.json` keeps a `nextExpenseId` counter, so after you remove #3 the next expense still gets #4, never another #3. That's what keeps an id meaning the same expense.
+- `add-expense` reports the new id: `Added expense #4: …`.
+- **Older data files:** expenses saved before ids existed get numbered when the file is loaded, in file order, after the highest existing id. The numbers come out the same on every load until the file is next saved, which writes them in.
+- **Hand-edited files:** loading stops with an error for duplicate or invalid ids, or an invalid `nextExpenseId`. If `nextExpenseId` is lower than an existing id, it's raised past it.
+
+**`remove-expense`:**
+- `remove-expense 3` and `remove-expense #3` both work. It prints `Removed expense #3: alice paid 6.00 for snacks`.
+- It fails with exit code 1 and a clear message for an id that doesn't exist (including one already removed), a malformed id, or the wrong number of arguments. Nothing is saved when it fails.
+
+**Tests:**
+- **Store:** ids are handed out, kept and filled in for older files, the counter never goes backwards, ids survive saving, and bad ids are rejected.
+- **Commands:**
+  - ids are reused never, even after removing the newest expense
+  - `list` lines up ids of different widths
+  - removal keeps the other expenses' ids, and the `#3` form works
+  - `balances` and `settle` change after a removal
+  - removing everything leaves everyone settled
+  - an older file without ids works
+  - every kind of rejection
+  - one real-process run
+
+**Existing tests:** I updated the ones that compared whole saved expenses or the exact `list` output, since both now include the id. The README now covers ids and the new command.
+  ✓ Opus 5.5 · $0.491 · 22 calls · 97.2s · 5h limit 21%
+› run the full test suite and tell me the result
+  pinned → Opus 5.5
+  ⏺ Bash npm test 2>&1 | tail -9
+`npm test` passed: all 155 tests in 21 groups ran, with 0 failures, cancelled or skipped. The run took about 1 second.
+  ✓ Opus 5.5 · $0.055 · 2 calls · 7.1s · 5h limit 21%
+› add rename-person <old> <new>, which also updates every expense that mentions the old name (as payer or in among). Reject renaming to a name that already exists. Add tests.
+  pinned → Opus 5.5
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Edit test/cli.test.js
+One test I wrote, "balances and settle are identical apart from the name", is muddled: its first assertion ignores the padding change. I'll rewrite it to compare parsed amounts by name:
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -40
+
+That failure is my test's fault: "robert" is longer, so the columns get wider and there are 5 spaces after "bob", not 4. I'll make the pattern ignore the padding:
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | tail -9
+
+I added `rename-person <old> <new>`. It renames the person and updates every expense that mentions them, both as payer and in the list of people sharing it. All 174 tests pass, 19 of them new. On the first run one new test failed because its expected spacing was wrong, not because of the command. I fixed the test.
+
+```sh
+splitcash rename-person bob robert
+# Renamed bob to robert (updated 2 expenses)
+```
+
+**How it works:**
+- **Balances don't change:** the person keeps their place in the group. Group order decides who gets leftover cents, so every balance and payment stays exactly the same apart from the name. Ids and `nextExpenseId` are untouched.
+- **Rejected,** with exit code 1, a clear message and nothing saved:
+  - a new name that's already taken: `Cannot rename "bob" to "alice": "alice" is already in the group`
+  - renaming to the same name
+  - an unknown old name
+  - an empty new name
+  - the wrong number of arguments
+- **Names are case-sensitive,** consistent with the other commands. So `bob → Bob` is allowed, and spaces around the names are trimmed.
+- **Afterwards,** the old name is free again: adding a new `bob` gives a separate person with none of the old expenses. Two people can swap names by renaming one to a temporary name first.
+
+**Tests** cover:
+- the order of the group after a rename
+- the payer and sharing list on each affected expense, with other expenses unchanged
+- no trace of the old name left in `data.json`
+- ids kept after a removal
+- `balances` and `settle` output identical apart from the name
+- a leftover cent still going to the same person after a rename that would sort them last alphabetically
+- the old name rejected in later commands, and the new name accepted
+- reusing the old name, swapping names, and the "updated 1 expense" wording
+- each rejection, with a check that nothing was saved
+- one real-process run
+
+The usage text and README are updated too.
+  ✓ Opus 5.5 · $0.299 · 10 calls · 64.8s · 5h limit 24%
+› when should I use a Map instead of a plain object in JavaScript? short answer
+  pinned → Opus 5.5
+Use a **Map** when the keys come from data, especially user input. Use a **plain object** when the keys are fixed and known in advance.
+
+**Choose a Map when:**
+- **The keys come from data.** A plain object has built-in properties, so a name like `__proto__`, `constructor` or `toString` can clash with them or break things. A Map has no such keys. That's why `balances.js` adds up totals in a Map, since group names are user input.
+- **The keys aren't strings.** Map keys can be numbers, objects or anything else. Object keys are turned into strings, so `1` and `"1"` become the same key.
+- **You add and delete entries often**, or need `.size`. Maps are designed for that, and they always keep insertion order. Objects put integer-like keys first.
+
+**Choose a plain object when:**
+- **The shape is fixed**, like `{ payer, cents, among }`.
+- **You need JSON.** `JSON.stringify` doesn't handle Maps, so you have to convert them. That's why `balances()` returns `Object.fromEntries(map)`.
+- **You want object syntax:** destructuring, `obj.key`, literals.
+
+A common pattern is to build a result in a Map, then return or save it as an object.
+  ✓ Opus 5.5 · $0.037 · 1 call · 5.9s · 5h limit 24%
+› add a --json flag to list, balances and settle that prints machine-readable JSON instead of the human-readable output. Add tests.
+  pinned → Opus 5.5
+  ⏺ Read src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -40
+The whole `cli.test.js` file failed to load, which points to a syntax or import error rather than a failing test. Let me see the error:
+  ⏺ Bash node --test --test-reporter=spec test/cli.test.js 2>&1 | head -30
+
+It's an `await` inside a non-async arrow function in one of my new tests. Fixing it:
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash node --test --test-reporter=spec 2>&1 | tail -30
+
+`list`, `balances` and `settle` now take `--json` and print JSON instead of text. All 196 tests pass, 22 of them new. On the first run, the new test file wouldn't load because one test I wrote had an `await` inside a function that wasn't marked async. I fixed it and everything passed.
+
+**What each command prints** (all amounts are whole cents, never formatted strings or decimals):
+
+```sh
+splitcash list --json
+# {"people": ["alice", ...],
+#  "expenses": [{"id": 1, "payer": "alice", "cents": 1000, "description": "taxi", "among": ["alice", "bob", "carol"]}, ...],
+#  "totalCents": 1450}
+
+splitcash balances --json   # {"alice": 666, "bob": -108, "carol": -558}   positive = is owed
+splitcash settle --json     # [{"from": "carol", "to": "alice", "cents": 558}, ...]
+```
+
+**Choices you might want changed:**
+- **Field names:** the JSON uses `cents` and `among`, matching `balances()` and `settle()`, rather than the saved field names `amount` and `splitAmong`. That gives the output the same names everywhere, independent of how `data.json` stores things.
+- **Shapes:** `balances --json` is an object of name → cents, in group order. `settle --json` is the list of payments. The JSON is indented with 2 spaces, which is still easy for programs to read.
+- **No data:** empty data gives `{}`, `[]`, or empty lists with `totalCents: 0`, never the text messages.
+- **Errors stay plain text** on stderr with exit code 1, so stdout is either valid JSON or empty.
+- **Options:** `--jsn` (a typo) and extra arguments are rejected with a clear message.
+
+**Tests:**
+- the exact JSON for each command, with and without data
+- `list --json` after a removal
+- `balances --json` agrees with the text output and adds up to 0
+- names like `__proto__` come through intact
+- payments from `settle --json` applied to `balances --json` bring everyone to exactly 0
+- for each of the three commands: only JSON is printed, text output is unchanged without the flag, and bad options are rejected
+- errors stay as text
+- a real-process run reading the JSON from the output
+
+The usage text and README are updated.
+  ✓ Opus 5.5 · $0.354 · 12 calls · 66.7s · 5h limit 26%
+› saving data.json isn't safe: if the process crashes mid-write the file can end up corrupt, and two splitcash commands running at the same time can lose an expense. fix both properly and add tests that show each problem is fixed.
+  pinned → Opus 5.5
+Before changing anything, here's where things stand:
+
+- **Crash mid-write:** `save()` already writes to a temp file and renames it over `data.json`, so a process crash can't leave it half-written. But it never forces the data to disk (fsync), so after a power loss or OS crash the rename can survive while the contents don't, leaving an empty or garbage file. Crashes also leave stray temp files behind.
+- **Concurrent commands:** this one is real. Each command loads, changes and saves with nothing in between to stop two commands overlapping, so the last save wins.
+
+The fix: an fsync'd save, plus a lock file around every load-change-save. Let me read the current store first:
+  ⏺ Read src/store.js
+  ⏺ Read package.json
+  ⏺ Read .gitignore
+
+  ⏺ Edit src/store.js
+  ⏺ Edit src/store.js
+Now I'll switch the four commands that change data over to `update()`:
+  ⏺ Read src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit package.json
+  ⏺ Edit .gitignore
+  ⏺ Write test/fixtures/store-child.js
+  ⏺ Write test/safety.test.js
+Two things need fixing in that test file before running it: the control test calls a helper that doesn't exist (`require_`), and the last test's name says "timeout" when it actually checks waiting.
+  ⏺ Edit test/safety.test.js
+  ⏺ Edit test/safety.test.js
+  ⏺ Edit test/fixtures/store-child.js
+  ⏺ Edit test/fixtures/store-child.js
+  ⏺ Bash node --test --test-reporter=spec test/safety.test.js 2>&1 | tail -60
+
+All 21 pass. One test name says "rename" but the test doesn't run one, so I'll fix the name. Then I'll repeat the race and crash tests a few times to check they're stable rather than lucky timing:
+  ⏺ Edit test/safety.test.js
+  ⏺ Bash for i in 1 2 3 4 5 6 7 8; do node --test test/safety.test.js 2>&1 | grep -E "^# …
+
+The repeat loop was blocked: shell loops need approval, and nobody can give it in this session. Running the file a couple more times one by one instead:
+  ⏺ Bash node --test test/safety.test.js 2>&1 | tail -8
+  ⏺ Bash node --test test/safety.test.js 2>&1 | tail -8
+
+Now the README, then the full suite through `npm test` with the new glob:
+  ⏺ Edit README.md
+  ⏺ Edit README.md
+  ⏺ Bash npm test 2>&1 | tail -9
+
+Both problems are fixed. All 217 tests pass (196 existing plus 21 new); I ran the new test file three times and it passed every time. The concurrency problem was real. The crash problem was only half there: saves already went through a temp file and a rename, so a process crash couldn't corrupt `data.json`, but nothing forced the data to disk.
+
+**Crash-safety (`save()` in `src/store.js`):**
+- The temp file is now flushed to disk (fsync) before the rename, and the folder is flushed after it. Before, a power loss or OS crash could leave `data.json` empty or garbage, because the rename can reach the disk before the file's contents do.
+- Temp files have unique names (process id plus random characters), and a failed save deletes its own temp file.
+- Temp files left by crashed writers are cleaned up the next time data is changed. Only files whose process is no longer running are removed.
+
+**Concurrent commands (new `update(fn)` in `src/store.js`):**
+- `update()` holds a lock for the whole load-change-save. The lock is a `data.json.lock` file that the OS lets only one process create. `add-person`, `rename-person`, `add-expense` and `remove-expense` all use it. If a command rejects its input, nothing is saved and the lock is released.
+- Read-only commands don't lock. Saves are atomic renames, so a reader always sees a complete file.
+- A lock left by a crashed process is cleaned up automatically, if its process id is no longer running on this machine.
+- A lock from another machine is never removed automatically, since its process can't be checked. An unreadable lock is removed only once it's more than 5 seconds old.
+- After 10 seconds of waiting, the command fails with an error naming the lock file and saying to delete it if nothing else is running.
+
+**Tests showing each problem is fixed** (`test/safety.test.js`). Each problem has a "control" test: the unsafe approach fails, which proves the test can detect the problem. Then the real code passes the same situation.
+
+| Problem | Control (unsafe) | Real code |
+|---|---|---|
+| Crash mid-write | Overwriting `data.json` directly and crashing half way leaves broken JSON | `save()` killed half way through writing, or just before the rename, leaves the old data intact. A crash during the very first save leaves no file rather than a broken one. |
+| Lost updates | 6 processes doing load → save at once lose expenses | 6 processes using `update()` keep all 6, with ids 1–6 |
+
+The crash tests are exact, not timing-based: the child process kills itself (`SIGKILL`) at a precise point in the write. The race tests make all processes wait and then start together, so the control fails reliably.
+
+Other tests cover:
+- 12 real `splitcash add-expense` commands at once, all saved
+- mixed concurrent `add-person` and `add-expense` commands
+- 30 `update()` calls inside one process
+- the temp file being flushed before the rename
+- temp-file cleanup
+- every lock case: a crashed holder, a process id that's no longer running, another host, unreadable locks, waiting then timing out, and a CLI command waiting rather than overwriting
+
+**Other changes:**
+- **`npm test`** now runs `node --test "test/*.test.js"`, so the helper script in `test/fixtures/` isn't run as a test. That glob needs Node 22, so I raised `engines` to `>=22`. Node 20 reached end-of-life in April 2026.
+- **`.gitignore`** now ignores lock and leftover files.
+- **README** describes the safety guarantees.
+
+**Limitations:**
+- Removing a crashed process's lock has a tiny race window. It needs three processes and a dead lock at almost the same moment. Even then, a live lock is never removed silently: it's put back if anything changed.
+- Locking only works for processes on the same machine. It won't protect a `data.json` on a network drive shared between computers.
+- I couldn't truly test a power loss. The fsync test only checks that the flush happens before the rename.
+- I tried to repeat the new tests 8 times in a loop, but the loop command was blocked because it needs approval and none is possible in this session. I ran the file three times separately instead.
+  ✓ Opus 5.5 · $1.21 · 29 calls · 294.9s · 5h limit 34%
+  1 tool call(s) blocked by permissions: Bash
+› add export-csv <file>, which writes all expenses as CSV (id, date, payer, amount, among, description). Descriptions can contain commas, quotes and newlines, so escape them correctly. Add tests.
+  pinned → Opus 5.5
+The expenses don't store a date yet, so I'll add one: `add-expense` will record a `date` (an ISO 8601 UTC timestamp). Existing expenses will have an empty date column. To keep tests predictable, `run()` will accept an injectable clock. First, the places tests compare whole expense objects:
+  ⏺ Grep test/cli.test.js
+  ⏺ Grep .
+
+  ⏺ Write src/csv.js
+  ⏺ Edit src/store.js
+Now the CLI: record the date, add the command, and pass a clock through:
+  ⏺ Read src/cli.js
+  ⏺ Read src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+Now the existing tests: a fixed clock in the `cli()` helper, plus the expected `date` in the whole-object comparisons.
+  ⏺ Read test/cli.test.js
+
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Write test/csv.test.js
+  ⏺ Edit README.md
+  ⏺ Bash node --test --test-reporter=spec "test/*.test.js" 2>&1 | grep -E "^ℹ|✖" | head -…
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | tail -9
+I added `export-csv <file>`, which writes every expense with the columns `id, date, payer, amount, among, description`. Expenses had no date before, so `add-expense` now records one. All 246 tests pass, 29 of them new. The first full run had one failure, in an older test whose pattern the new dates happened to match. I tightened that test; the export was fine.
+
+```
+id,date,payer,amount,among,description
+1,2026-03-14T15:09:26.000Z,alice,12.50,alice;bob;carol,pizza
+2,2026-03-14T15:09:26.000Z,bob,4.00,bob;carol,"the ""good"" wine, and cheese"
+```
+
+**Escaping (`src/csv.js`)** follows the CSV standard (RFC 4180):
+- Any field containing a comma, a double quote or a line break is wrapped in double quotes, and quotes inside it are doubled.
+- Line breaks inside a description are kept as they are, which is valid CSV. Spreadsheets show them as line breaks within the cell.
+- Each row ends with CRLF, as the standard requires.
+- Fields with leading or trailing spaces are quoted too, since some programs trim unquoted spaces.
+- The same escaping applies to every column, so names with commas or quotes in `payer` or `among` are handled too.
+
+**Columns:**
+- **date:** a new `date` field that `add-expense` now records, as an ISO 8601 UTC timestamp. Expenses added before this change have an empty date. I also added `date` to `list --json`, where older expenses show `null`.
+- **amount:** formatted like `12.50`, which suits spreadsheets better than cents.
+- **among:** the names joined with `;`. A name that itself contains `;` would be ambiguous in that column. Say if you'd prefer another separator.
+
+**The command:**
+- It prints `Exported N expenses to <full path>`.
+- The file is written with the same crash-safe method as `data.json`, and missing folders are created.
+- It refuses to write over `data.json` or its lock file, since `export-csv data.json` would otherwise destroy your data.
+- A missing argument or a failed write is an error with exit code 1.
+
+**Tests:**
+- **Round trip:** 12 hard descriptions (commas, quotes, `""`, `\n`, `\r\n`, accents, emoji and more) are exported and then read back by a separate CSV reader written in the test. Each must come back identical, with exactly 6 fields per row. The reader is written separately so a bug shared with the writer can't hide.
+- **Command level:**
+  - the exact file contents
+  - only the fields that need quotes get them
+  - names with commas or quotes
+  - id gaps from removed expenses
+  - empty dates on older data
+  - replacing an existing file
+  - relative paths and creating folders
+  - the data file left unchanged
+  - refusing to write over the data file
+  - argument and write errors
+  - a real-process run
+- **`test/csv.test.js`:** unit tests for the escaping itself.
+
+The existing tests that compare whole saved expenses now expect a `date`. They get a predictable one because `run()` now accepts a `now` clock.
+
+**Also fixed:** typing a command name like `constructor` or `toString` used to be treated as a valid command, because the command lookup found JavaScript's built-in object properties. It now gives the "Unknown command" error.
+
+**Something to decide:** a description that starts with `=`, `+`, `-` or `@` may be run as a formula when the CSV is opened in Excel or Google Sheets ("CSV injection"). The usual fix is to put a `'` in front of such fields, but that changes the data, so I didn't do it by default. I can add it, always or behind a flag, if these files will be opened in spreadsheets.
+  ✓ Opus 5.5 · $0.827 · 31 calls · 167.0s · 5h limit 38%
+› what's the difference between fs.writeFile and fs.writeFileSync? one line each
+  pinned → Opus 5.5
+- **`fs.writeFile`** is asynchronous. It returns immediately and tells you when the write is done, through a callback or, with `fs/promises`, a promise. Node keeps doing other work in the meantime.
+- **`fs.writeFileSync`** blocks the whole process until the write is finished, and throws an error if it fails. Nothing else runs while it waits.
+  ✓ Opus 5.5 · $0.050 · 1 call · 2.9s · 5h limit 38%
+› support uneven splits: add-expense takes an optional --shares alice=2,bob=1 flag that splits by weight instead of evenly. It can't be combined with --among. Exact-cents rules still apply. Update balances and add tests.
+  pinned → Opus 5.5
+Here's the design:
+
+- **Storage:** an expense keeps its `splitAmong` list (still in group order) plus a new `weights` list aligned with it, so `[2, 1]` means alice 2, bob 1. Everything that already reads `splitAmong` keeps working, including `rename-person`, which renames in place and so keeps the weights lined up.
+- **`balances()`:** expenses gain an optional `weights` field.
+- **Exact cents:** each person first gets `floor(cents × weight ÷ total weight)`. The few leftover cents then go to whoever lost the most to rounding, with ties broken by group order. I'll do the arithmetic with BigInt so large amounts stay exact. With all weights equal, every remainder is equal, so it gives exactly the same result as today's even split. I'll make even splits use the same code path, so the two can't drift apart.
+  ⏺ Read src/balances.js
+
+  ⏺ Write src/balances.js
+Before touching the CLI, I'll check the existing balances tests, which pin down the even-split rounding exactly, still pass on the new code path:
+  ⏺ Bash node --test test/balances.test.js test/settle.test.js 2>&1 | tail -8
+
+Even splits behave exactly as before. Now the CLI parsing and display:
+  ⏺ Read src/cli.js
+  ⏺ Read src/cli.js
+
+  ⏺ Edit src/cli.js
+  ⏺ Read src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Grep src
+  ⏺ Read src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/csv.js
+  ⏺ Edit src/csv.js
+Now the tests, starting with the pure function:
+  ⏺ Edit test/balances.test.js
+  ⏺ Bash cat >> test/balances.test.js <<'EOF' describe('splitByWeight', () => { const sum…
+
+Appending with a shell heredoc was blocked; it needs approval, which this session can't give. I'll add the tests with the Edit tool instead, after the file's last test:
+  ⏺ Edit test/balances.test.js
+
+Now the CLI tests. First the `list --json` fixture, which gains `weights: null`, then the new `--shares` tests:
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit test/cli.test.js
+  ⏺ Edit README.md
+  ⏺ Bash node --test --test-reporter=spec "test/*.test.js" 2>&1 | grep -E "^ℹ|✖" | head -…
+
+All 286 pass. One doc comment I wrote is wrong: `balancesInCents` reads `--json`, not text lines. Fixing it and running through `npm test`:
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | tail -9
+
+`add-expense` now takes `--shares alice=2,bob=1` to split an expense by weight, and `balances` uses the weights. All 286 tests pass, 40 of them new, and every existing test passed unchanged except one test fixture, which I updated for the new `weights` field.
+
+```sh
+splitcash add-expense carol 10 taxi --shares alice=2,bob=1
+# Added expense #1: carol paid 10.00 for taxi (split by shares alice=2, bob=1)
+splitcash balances
+#   alice  owes 6.67
+#   bob    owes 3.33
+#   carol  is owed 10.00
+```
+
+**Exact cents:** each person pays their exact share rounded down. The few cents left over go one each to whoever was rounded down the most, and ties go to whoever comes first in the group. So shares always add up to exactly the total, and each share is less than a cent from its exact fraction.
+- For example, 1.01 at weights 1:1:2 is 0.25 / 0.25 / 0.51. The third person was rounded down the most (from 0.505), so they get the extra cent even though they come last.
+- The calculation uses BigInt, so large amounts times large weights stay exact.
+
+**Even splits are unchanged:** they now go through the same code with every weight set to 1. That gives exactly the old results, which the existing rounding tests confirm.
+
+**Storage:** an expense keeps its `splitAmong` names (in group order) plus a new `weights` list lined up with them. Because it's lined up by position, `rename-person` keeps each weight with the right person without any changes. `balances()` gains an optional `weights` field, aligned with `among`.
+
+**Validation,** each with a clear error, exit code 1, and nothing saved:
+- `--shares` combined with `--among`, in either order
+- unknown names, all listed at once
+- a name listed twice
+- weights that are 0, negative, decimal, or not a number
+- entries without `=` or without a name
+- an empty list, a missing value, or the flag given twice
+
+**What the other commands show:**
+- `list` shows `(split by shares alice=2, bob=1)`.
+- `list --json` gains `"weights": [2, 1]`, which is `null` for even splits.
+- `export-csv` writes `alice=2;bob=1` in the `among` column. That changes what the column contains for weighted expenses. A separate `weights` column is the alternative if you'd rather keep `among` as names only.
+
+**Tests:**
+- **Splitting function:** worked examples, largest-remainder versus position, ties, tiny amounts with large weights, amounts near JavaScript's exact-integer limit, and 1,000 random cases checking the exact total and the within-a-cent rule.
+- **`balances()`:**
+  - equal weights giving exactly the even split, across many amounts and groups
+  - doubled weights (4:2) giving the same result as 2:1
+  - weights following their position in `among`
+  - 500 random weighted expenses adding up to 0
+  - `settle` bringing everyone to 0
+  - each validation rule
+- **Command level:**
+  - how expenses are saved, and both ways of writing the flag
+  - balances for 9.00 and 10.00 at 2:1, and 1 cent at 1:1000
+  - `settle` bringing everyone to 0
+  - what `list`, `list --json` and `export-csv` show
+  - rename keeping weights with the right person
+  - every rejection, with a check that nothing was saved
+  - a real-process run
+
+**Limitations:**
+- Weights must be whole numbers. For something like 1.5 : 1, write `3:2`.
+- A name containing `,` can't be used in `--shares`, the same limit as `--among`.
+- Appending the new `balances()` tests with a shell heredoc was blocked, because it needs approval and none is possible in this session. I added them with the Edit tool instead.
+  ✓ Opus 5.5 · $1.26 · 28 calls · 268.7s · 5h limit 44%
+  1 tool call(s) blocked by permissions: Bash
+› add remove-person <name>. Refuse if the person is the payer or in the split of any expense, with a clear message saying how many expenses mention them. Add tests.
+  pinned → Opus 5.5
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit src/cli.js
+  ⏺ Edit README.md
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | tail -9
+All pass. I'll fix one comment in a test that refers to "dave" as "him":
+  ⏺ Edit test/cli.test.js
+  ⏺ Bash npm test 2>&1 | tail -9
+
+I added `remove-person <name>`. It refuses if the person paid for or shares any expense, and says how many expenses and which ones. All 303 tests pass, 17 of them new.
+
+```sh
+splitcash remove-person dave
+# Error: Cannot remove "dave": they paid for or share 3 expenses (#1, #3, #4). Remove those expenses first.
+```
+
+**How it works:**
+- **What counts:** an expense counts if the person paid for it or is in its split. That includes even splits of the whole group, `--among` and `--shares`. Each expense is counted once, even if they both paid and share it.
+- **The message:** it gives the count and the expense ids, so you know exactly what to remove. It says "1 expense … that expense" for a single one, and it shows at most 10 ids, then "and N more".
+- **No side effects on balances:** the person is taken out without reordering anyone else, so other people's balances and `settle` payments stay exactly the same. A test checks that.
+- **Consistent with the other commands:** it uses the same lock as the other commands that change data, trims spaces, and is case-sensitive. An unknown or blank name, or the wrong number of arguments, fails with exit code 1 and nothing saved.
+
+**Tests:**
+- removing an unused person, with the others' order kept
+- refusing for each way someone can be part of an expense (payer only, `--among`, whole-group split, `--shares`)
+- an exact count with ids across mixed expenses, the 10-id limit, and ids after a removal
+- success once the expenses that mention them are removed
+- balances and `settle` unchanged for everyone else
+- the removed name rejected later but addable again
+- new even splits leaving them out
+- removing the last person
+- argument errors, with a check that nothing was saved
+- a real-process run
+
+The usage text and README are updated.
+  ✓ Opus 5.5 · $0.305 · 9 calls · 67.6s · 5h limit 45%
+› update the README to document every command with a short example for each
+  pinned → Opus 5.5
+  ⏺ Read README.md
+  ⏺ Write /private/tmp/claude-501/s/865274324215/scratchpad/readme-demo.mjs
+  ⏺ Bash node /private/tmp/claude-501/s/865274324215/scratchpad/readme-demo.mjs
+Every output checks out by hand. For example, alice: +30.00 − 10.00 (dinner) − 6.25 (taxi) − 6.00 (wine) = +7.75. Now the README:
+  ⏺ Write README.md
+
+  ⏺ Edit README.md
+  ⏺ Bash node --input-type=module -e " import { mkdtemp } from 'node:fs/promises'; const …
+I rewrote the README so every command has its own section with a short example. The example outputs are real output from the app, not written by hand. They come from one consistent walkthrough (alice, bob and carol), and each section follows on from the one before.
+
+**Structure:**
+- **Top:** install, a quick start, and a table of all 10 commands linking to their sections.
+- **One section per command:** `add-person`, `rename-person`, `remove-person`, `add-expense` (with separate examples for `--among`, `--shares` and a rejected amount), `remove-expense`, `list`, `balances`, `settle`, `export-csv` (including a sample CSV file), and `help`.
+- **JSON output:** example output for `balances --json` and `settle --json`, plus the shape of a `list --json` expense.
+- **How splitting works:** even and weighted rounding, with worked examples.
+- **Data and Development:** what was there before, mostly unchanged.
+
+**How I checked it:** I ran the examples in order against a scratch data file and copied the exact output into the README. The balances also check out by hand; for example, alice is owed 30.00 − 10.00 − 6.25 − 6.00 = 7.75. The `remove-person bob` refusal is shown as it reads once the later expenses exist, with a note saying so, so it matches the rest of the walkthrough.
+
+**Two things in the README aren't exact output:**
+- The `export-csv` example shows `/path/to/expenses.csv` where the app prints the full path on your machine.
+- The `help` example is shortened with `...`.
+
+Only the README changed, so the tests weren't affected. The demo scripts and scratch data are in my scratchpad folder, not in the project.
+  ✓ Opus 5.5 · $0.466 · 7 calls · 70.0s · 5h limit 46%
+› run the full test suite and tell me the result
+  pinned → Opus 5.5
+  ⏺ Bash npm test 2>&1 | tail -9
+`npm test` passed: all 303 tests in 39 groups ran, with 0 failures, cancelled or skipped. The run took about 7.5 seconds.
+  ✓ Opus 5.5 · $0.105 · 2 calls · 13.8s · 5h limit 47%

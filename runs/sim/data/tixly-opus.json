@@ -1,0 +1,145 @@
+{
+ "name": "tixly (bench2), 15 prompts",
+ "source": "plain Claude Code on Opus 5.5, medium effort, 2026-12-05",
+ "measuredUSD": 2.874,
+ "turns": [
+  {
+   "kind": "question",
+   "prompt": "quick one: what's the difference between optimistic and pessimistic locking? kee",
+   "calls": 1,
+   "add": 8151,
+   "out": 356,
+   "read": 22354,
+   "ctxStart": 30507
+  },
+  {
+   "kind": "explain",
+   "prompt": "walk me through what happens when someone buys tickets in this code, from the re",
+   "calls": 3,
+   "add": 3510,
+   "out": 1213,
+   "read": 92530,
+   "ctxStart": 30896
+  },
+  {
+   "kind": "plan",
+   "prompt": "I want discount coupons. Plan it, don't code yet. Requirements: src/coupons.js e",
+   "calls": 3,
+   "add": 7490,
+   "out": 5350,
+   "read": 106308,
+   "ctxStart": 35152
+  },
+  {
+   "kind": "plan",
+   "prompt": "also add coupons that waive the service fee: createCoupon({ code, waiveFee: true",
+   "calls": 2,
+   "add": 4747,
+   "out": 3728,
+   "read": 83543,
+   "ctxStart": 42042,
+   "follows": true
+  },
+  {
+   "kind": "build",
+   "prompt": "looks good, build it with tests",
+   "calls": 4,
+   "add": 9953,
+   "out": 9602,
+   "read": 200300,
+   "ctxStart": 46779,
+   "follows": true
+  },
+  {
+   "kind": "fix",
+   "prompt": "customers buying several tickets at once are undercharged on the service fee. fi",
+   "calls": 3,
+   "add": 2263,
+   "out": 1445,
+   "read": 170875,
+   "ctxStart": 56988
+  },
+  {
+   "kind": "tests",
+   "prompt": "add tests for the edge cases in events.js and cart.js that aren't covered yet",
+   "calls": 3,
+   "add": 3953,
+   "out": 4275,
+   "read": 176770,
+   "ctxStart": 58764
+  },
+  {
+   "kind": "risky",
+   "prompt": "we oversold a sold-out show last night: two people got the last seat. fix it so ",
+   "calls": 2,
+   "add": 3845,
+   "out": 3385,
+   "read": 125622,
+   "ctxStart": 63205
+  },
+  {
+   "kind": "risky",
+   "prompt": "I'm worried about server.js. can a customer see or refund someone else's order? ",
+   "calls": 3,
+   "add": 6453,
+   "out": 5602,
+   "read": 202593,
+   "ctxStart": 66989
+  },
+  {
+   "kind": "status",
+   "prompt": "where are we? what's done and what's left? short",
+   "calls": 1,
+   "add": 902,
+   "out": 591,
+   "read": 72719,
+   "ctxStart": 73625
+  },
+  {
+   "kind": "risky",
+   "prompt": "refunds need to support partial amounts: refund(orderId, cents, actor). The tota",
+   "calls": 4,
+   "add": 9541,
+   "out": 7840,
+   "read": 301410,
+   "ctxStart": 74339
+  },
+  {
+   "kind": "edit",
+   "prompt": "rename cartTotalCents to orderTotalCents everywhere",
+   "calls": 2,
+   "add": 1721,
+   "out": 475,
+   "read": 167185,
+   "ctxStart": 84027
+  },
+  {
+   "kind": "question",
+   "prompt": "what's an idempotency key and when do payment APIs need one? short",
+   "calls": 1,
+   "add": 357,
+   "out": 426,
+   "read": 84883,
+   "ctxStart": 85244
+  },
+  {
+   "kind": "review",
+   "prompt": "review the whole codebase for bugs we haven't fixed yet. list them by severity w",
+   "calls": 3,
+   "add": 11676,
+   "out": 5555,
+   "read": 263717,
+   "ctxStart": 85711
+  },
+  {
+   "kind": "risky",
+   "prompt": "fix the critical and high ones from your review, with tests",
+   "calls": 9,
+   "add": 26971,
+   "out": 22352,
+   "read": 1016230,
+   "ctxStart": 98404,
+   "follows": true
+  }
+ ]
+}

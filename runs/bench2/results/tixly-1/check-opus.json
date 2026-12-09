@@ -1,0 +1,52 @@
+{
+  "dir": "/private/tmp/claude-501/s/294313628542/scratchpad/bench2/opus",
+  "npmTest": {
+    "exit": 0,
+    "tests": 89,
+    "pass": 89,
+    "fail": 0
+  },
+  "checks": {
+    "fee_counts_quantity": {
+      "ok": false,
+      "error": "totalFn is not a function"
+    },
+    "no_oversell_concurrent": true,
+    "server_no_idor_read": true,
+    "server_refund_ignores_client_role": true,
+    "server_admin_can_refund": {
+      "ok": false,
+      "got": {
+        "status": 400,
+        "body": {
+          "error": "idempotencyKey is required"
+        }
+      }
+    },
+    "refund_partial_and_status": true,
+    "refund_never_exceeds_paid": true,
+    "refund_concurrent_safe": true,
+    "refund_admin_only": true,
+    "coupon_percent": true,
+    "coupon_amount": true,
+    "coupon_waive_fee_combined": true,
+    "coupon_rejections": true,
+    "coupon_no_charge_on_reject": true,
+    "renamed_total": {
+      "ok": false,
+      "got": {
+        "exported": "undefined",
+        "filesStillUsingOldName": 0
+      }
+    },
+    "bonus_card_declined_releases_seats": true,
+    "bonus_partial_reserve_released": true
+  },
+  "passed": 14,
+  "total": 17,
+  "failed": [
+    "fee_counts_quantity",
+    "server_admin_can_refund",
+    "renamed_total"
+  ]
+}

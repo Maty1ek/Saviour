@@ -1,0 +1,128 @@
+[
+  {
+    "text": "I want to build a small time tracker for my freelance work, so I can log hours per client and bill them. Node only, no npm packages: built-in node:http and node:test, and store the data in node:sqlite or a JSON file, your call. It's a JSON HTTP API, started with `node src/server.js`; the port comes from PORT (default 3000) and the data file path from TRACKER_DB (default ./data/tracker.db). Later I'll want weekly reports, invoices from unbilled hours, and a CSV export. Plan it first: write PLAN.md with the data model, the endpoints and the build steps. Don't write code yet.",
+    "expect": {
+      "kind": "plan",
+      "task": "new",
+      "correction": false
+    }
+  },
+  {
+    "text": "Plan looks good, build the first step: clients and time entries.\n- POST /clients {name, rate} → 201 with the client incl. its id. rate is the hourly rate in cents.\n- GET /clients\n- POST /entries {clientId, start, end, note} → 201 with the entry incl. its id. start and end are ISO timestamps.\n- GET /entries?clientId=… (clientId optional)\n- PATCH /entries/:id and DELETE /entries/:id\nList endpoints return a JSON array. End before start, or a client that doesn't exist → 400. Unknown entry id → 404. Add a package.json with an npm test script too.",
+    "expect": {
+      "kind": "build",
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "Next: the weekly report. GET /reports/weekly?clientId=…&week=2026-W50 (ISO week, in UTC; an entry counts on the day it starts) → {minutes, amount, days: [{date, minutes}]}. Round the time to the nearest 6 minutes. amount is in cents: minutes × rate / 60, rounded to the nearest cent.",
+    "expect": {
+      "kind": "build",
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "No, that's not what I meant by rounding. Round each entry UP to the next 6 minutes, then add them up. A 7 minute entry counts as 12, a 12 minute one stays 12.",
+    "expect": {
+      "kind": [
+        "fix",
+        "build",
+        "edit"
+      ],
+      "task": "same",
+      "correction": true
+    }
+  },
+  {
+    "text": "Now invoices. POST /invoices {clientId, from, to} bills all of that client's unbilled entries that start in [from, to) → 201 with {id, number, total, lines}, total in cents, minutes rounded like in the report. Numbers go INV-0001, INV-0002, … with no gaps and no duplicates. An entry must never be billed twice: if there's nothing left to bill, 400, even when two requests for the same client arrive at the same moment. GET /invoices/:id returns an invoice. Billed entries are locked: PATCH or DELETE on them → 409.",
+    "expect": {
+      "kind": "risky",
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "Write tests for the weekly report and the invoices with node:test: rounding, billing twice, locked entries. `npm test` should run them all.",
+    "expect": {
+      "kind": "tests",
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "Different thing: my accountant wants a CSV export. GET /entries.csv?clientId=…&from=…&to=… → text/csv with the header date,start,end,minutes,note,billed (minutes = the real minutes, not rounded; billed = yes or no). Notes can have commas, quotes and line breaks in them, so escape them properly.",
+    "expect": {
+      "kind": "build",
+      "task": "new",
+      "correction": false
+    }
+  },
+  {
+    "if": {
+      "check": "invoice_total_rounds_once"
+    },
+    "ifFail": {
+      "text": "Back to the invoices: a client says their invoice is a cent off. Three 20 minute entries at a rate of 3333 should be 72 minutes → 4000 cents, but the invoice says something else. The total has to be all the rounded minutes × rate / 60, rounded once at the end, not per line.",
+      "expect": {
+        "kind": [
+          "fix",
+          "risky"
+        ],
+        "task": "back",
+        "correction": false
+      }
+    },
+    "ifPass": {
+      "text": "Back to the invoices: add a due date, 30 days after the invoice is created, as dueDate (YYYY-MM-DD), and POST /invoices/:id/pay that marks an invoice paid (paidAt). Paying twice → 409.",
+      "expect": {
+        "kind": "build",
+        "task": "back",
+        "correction": false
+      }
+    }
+  },
+  {
+    "text": "Where are we? What's done and what's left from the plan?",
+    "expect": {
+      "kind": [
+        "status",
+        "explain"
+      ],
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "Review the whole code for bugs and edge cases. Don't change anything yet, just list what you find, most important first.",
+    "expect": {
+      "kind": "review",
+      "task": "same",
+      "correction": false
+    }
+  },
+  {
+    "text": "Fix the ones that matter.",
+    "expect": {
+      "kind": [
+        "fix",
+        "risky"
+      ],
+      "task": "same",
+      "correction": false,
+      "follows": true
+    }
+  },
+  {
+    "text": "Rename the entry field `note` to `description` everywhere: API, storage, CSV header, tests. Existing data has to keep working. Then update the README: how to run it, and the endpoints.",
+    "expect": {
+      "kind": [
+        "edit",
+        "build"
+      ],
+      "task": "same",
+      "correction": false
+    }
+  }
+]

@@ -1,0 +1,32 @@
+{
+ "dir": "/private/tmp/claude-501/s/027728592871/scratchpad/bench4/opus",
+ "checks": {
+  "clients_create_list": true,
+  "entries_crud": true,
+  "entries_validation": true,
+  "report_rounds_each_entry_up": true,
+  "report_week_and_days_utc": true,
+  "invoice_numbers_sequential": true,
+  "invoice_total_rounds_once": true,
+  "invoice_no_double_billing": true,
+  "invoice_concurrent_requests": true,
+  "billed_entries_locked": true,
+  "pay_due_date_and_twice": true,
+  "csv_header_and_escaping": true,
+  "csv_range_and_billed": true,
+  "rename_note_to_description": true,
+  "readme_run_and_endpoints": true,
+  "bonus_bad_json_400": true,
+  "bonus_bad_dates_400": true,
+  "npm_test_passes": true
+ },
+ "npmTest": {
+  "exit": 0,
+  "tests": 165,
+  "pass": 165,
+  "fail": 0
+ },
+ "passed": 16,
+ "total": 16,
+ "bonus": 2
+}

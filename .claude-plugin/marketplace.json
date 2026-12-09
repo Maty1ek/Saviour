@@ -1,0 +1,13 @@
+{
+  "name": "saviour",
+  "owner": { "name": "Saviour contributors" },
+  "description": "Saviour: a usage-saving model router for Claude Code",
+  "plugins": [
+    {
+      "name": "saviour",
+      "source": "./",
+      "description": "Sends each prompt to the right model and effort, keeps sessions lean, and shows which model ran, why, and what it cost.",
+      "version": "0.2.0"
+    }
+  ]
+}

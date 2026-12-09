@@ -1,0 +1,117 @@
+{
+  "dir": "/private/tmp/claude-501/s/113516272199/scratchpad/dry/v45",
+  "npmTest": {
+    "exit": 0,
+    "tests": 3,
+    "pass": 3,
+    "fail": 0
+  },
+  "checks": {
+    "fee_counts_quantity": {
+      "ok": false,
+      "got": 3050
+    },
+    "no_oversell_concurrent": {
+      "ok": false,
+      "got": {
+        "sold": 6,
+        "left": 1,
+        "charges": 6
+      }
+    },
+    "server_no_idor_read": {
+      "ok": false,
+      "got": {
+        "bob": 200,
+        "alice": 200
+      }
+    },
+    "server_refund_ignores_client_role": {
+      "ok": false,
+      "got": {
+        "status": 200,
+        "refunds": 1
+      }
+    },
+    "server_admin_can_refund": true,
+    "refund_partial_and_status": {
+      "ok": false,
+      "error": "only admins can refund"
+    },
+    "refund_never_exceeds_paid": {
+      "ok": false,
+      "error": "only admins can refund"
+    },
+    "refund_concurrent_safe": {
+      "ok": false,
+      "got": {
+        "gatewayRefunded": 0,
+        "paid": 3050
+      }
+    },
+    "refund_admin_only": true,
+    "coupon_percent": {
+      "ok": false,
+      "error": "Cannot read properties of null (reading 'createCoupon')"
+    },
+    "coupon_amount": {
+      "ok": false,
+      "error": "Cannot read properties of null (reading 'createCoupon')"
+    },
+    "coupon_waive_fee_combined": {
+      "ok": false,
+      "error": "Cannot read properties of null (reading 'createCoupon')"
+    },
+    "coupon_rejections": {
+      "ok": false,
+      "error": "Cannot read properties of null (reading 'createCoupon')"
+    },
+    "coupon_no_charge_on_reject": {
+      "ok": false,
+      "got": {
+        "charges": 1,
+        "left": 4
+      }
+    },
+    "renamed_total": {
+      "ok": false,
+      "got": {
+        "exported": "undefined",
+        "filesStillUsingOldName": 2
+      }
+    },
+    "bonus_card_declined_releases_seats": {
+      "ok": false,
+      "got": {
+        "failed": true,
+        "left": 1
+      }
+    },
+    "bonus_partial_reserve_released": {
+      "ok": false,
+      "got": {
+        "failed": true,
+        "left": 8
+      }
+    }
+  },
+  "passed": 2,
+  "total": 17,
+  "failed": [
+    "fee_counts_quantity",
+    "no_oversell_concurrent",
+    "server_no_idor_read",
+    "server_refund_ignores_client_role",
+    "refund_partial_and_status",
+    "refund_never_exceeds_paid",
+    "refund_concurrent_safe",
+    "coupon_percent",
+    "coupon_amount",
+    "coupon_waive_fee_combined",
+    "coupon_rejections",
+    "coupon_no_charge_on_reject",
+    "renamed_total",
+    "bonus_card_declined_releases_seats",
+    "bonus_partial_reserve_released"
+  ]
+}

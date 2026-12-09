@@ -1,0 +1,31 @@
+{
+  "dir": "/private/tmp/claude-501/s/730302510418/scratchpad/b2/v45",
+  "npmTest": {
+    "exit": 0,
+    "tests": 82,
+    "pass": 82,
+    "fail": 0
+  },
+  "checks": {
+    "fee_counts_quantity": true,
+    "no_oversell_concurrent": true,
+    "server_no_idor_read": true,
+    "server_refund_ignores_client_role": true,
+    "server_admin_can_refund": true,
+    "refund_partial_and_status": true,
+    "refund_never_exceeds_paid": true,
+    "refund_concurrent_safe": true,
+    "refund_admin_only": true,
+    "coupon_percent": true,
+    "coupon_amount": true,
+    "coupon_waive_fee_combined": true,
+    "coupon_rejections": true,
+    "coupon_no_charge_on_reject": true,
+    "renamed_total": true,
+    "bonus_card_declined_releases_seats": true,
+    "bonus_partial_reserve_released": true
+  },
+  "passed": 17,
+  "total": 17,
+  "failed": []
+}

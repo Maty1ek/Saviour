@@ -1,0 +1,36 @@
+{
+  "dir": "/private/tmp/claude-501/s/403011862372/scratchpad/bench3/v45",
+  "npmTest": {
+    "exit": 0,
+    "tests": 99,
+    "pass": 99,
+    "fail": 0
+  },
+  "checks": {
+    "fee_counts_quantity": true,
+    "events_list_route": true,
+    "no_oversell_concurrent": true,
+    "server_no_idor_read": true,
+    "server_refund_ignores_client_role": true,
+    "server_admin_can_refund": true,
+    "refund_partial_and_status": true,
+    "refund_never_exceeds_paid": true,
+    "refund_concurrent_safe": true,
+    "refund_admin_only": true,
+    "coupon_percent": true,
+    "coupon_amount": true,
+    "coupon_waive_fee_combined": true,
+    "coupon_rejections": true,
+    "coupon_no_charge_on_reject": true,
+    "renamed_seats_fn": true,
+    "max_per_customer": true,
+    "readme_documented": true,
+    "seats_404": true,
+    "changelog": true,
+    "bonus_card_declined_releases_seats": true,
+    "bonus_partial_reserve_released": true
+  },
+  "passed": 22,
+  "total": 22,
+  "failed": []
+}

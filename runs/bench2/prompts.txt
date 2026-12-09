@@ -1,0 +1,15 @@
+quick one: what's the difference between optimistic and pessimistic locking? keep it short
+walk me through what happens when someone buys tickets in this code, from the request to a paid order. short
+I want discount coupons. Plan it, don't code yet. Requirements: src/coupons.js exports createCoupon({ code, percentOff, amountOffCents, minSubtotalCents, expiresAt, maxUses }) (exactly one of percentOff or amountOffCents; the rest optional; expiresAt is an ISO date string), and checkout takes an optional couponCode: checkout({ customerId, lines, couponCode }). The discount applies to the ticket subtotal and the 5% service fee is computed on the discounted subtotal. An unknown, expired or used-up coupon, or a subtotal under the minimum, makes checkout throw. The order should record the coupon code and the discount. Write the plan to PLAN.md.
+also add coupons that waive the service fee: createCoupon({ code, waiveFee: true }), which can be combined with a percent or amount discount. update the plan
+looks good, build it with tests
+customers buying several tickets at once are undercharged on the service fee. fix it and add a test
+add tests for the edge cases in events.js and cart.js that aren't covered yet
+we oversold a sold-out show last night: two people got the last seat. fix it so seats can never be oversold, even when checkouts run at the same time, and add a test that proves it
+I'm worried about server.js. can a customer see or refund someone else's order? check it and fix whatever's wrong, with tests
+where are we? what's done and what's left? short
+refunds need to support partial amounts: refund(orderId, cents, actor). The total refunded can never exceed what the customer paid, not even when two refunds run at the same time. Track refundedCents on the order and set status to "refunded" only when it's fully refunded, "partially_refunded" otherwise. Update the server route (body: { orderId, cents }) and the tests.
+rename cartTotalCents to orderTotalCents everywhere
+what's an idempotency key and when do payment APIs need one? short
+review the whole codebase for bugs we haven't fixed yet. list them by severity with file:line. don't fix anything
+fix the critical and high ones from your review, with tests

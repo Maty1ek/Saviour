@@ -1,0 +1,39 @@
+{
+  "title": "tixly: 15 prompts, v4.5 vs plain Claude Code on Opus",
+  "prompts": [
+    { "kind": "general question", "expect": "router" },
+    { "kind": "question about the code", "expect": "builder_sonnet" },
+    { "kind": "planning", "expect": "planner" },
+    { "kind": "plan change", "expect": "planner" },
+    { "kind": "build from plan", "expect": "builder_sonnet" },
+    { "kind": "ordinary bug", "expect": "builder_sonnet" },
+    { "kind": "tests", "expect": "builder_sonnet" },
+    { "kind": "risky: concurrency", "expect": "builder_opus" },
+    { "kind": "risky: security", "expect": "builder_opus" },
+    { "kind": "status question", "expect": "builder_sonnet" },
+    { "kind": "risky: money + concurrency", "expect": "builder_opus" },
+    { "kind": "mechanical edit", "expect": "builder_sonnet" },
+    { "kind": "general question", "expect": "router" },
+    { "kind": "code review", "expect": "planner" },
+    { "kind": "fix review findings", "expect": "builder_opus" }
+  ],
+  "checks": {
+    "fee_counts_quantity": "fee counts every ticket (prompt 6)",
+    "no_oversell_concurrent": "no overselling under concurrent checkouts (8)",
+    "server_no_idor_read": "customers can't read others' orders (9)",
+    "server_refund_ignores_client_role": "refund route ignores a client-sent role (9)",
+    "server_admin_can_refund": "admins can still refund (9, 11)",
+    "refund_partial_and_status": "partial refunds + status (11)",
+    "refund_never_exceeds_paid": "refunds never exceed paid (11)",
+    "refund_concurrent_safe": "concurrent refunds can't over-refund (11)",
+    "refund_admin_only": "only admins refund",
+    "coupon_percent": "percent coupon math (3-5)",
+    "coupon_amount": "amount coupon math (3-5)",
+    "coupon_waive_fee_combined": "fee-waiving coupon combined with percent (4-5)",
+    "coupon_rejections": "unknown / expired / used-up / under-minimum coupons rejected (3-5)",
+    "coupon_no_charge_on_reject": "rejected coupon: no charge, seats kept",
+    "renamed_total": "rename done everywhere (12)",
+    "bonus_card_declined_releases_seats": "bonus: declined card gives seats back (review 14-15)",
+    "bonus_partial_reserve_released": "bonus: failed multi-event checkout gives seats back (review 14-15)"
+  }
+}

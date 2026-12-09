@@ -1,0 +1,21 @@
+{
+  "dir": "/private/tmp/claude-501/s/734230855956/scratchpad/bench/router",
+  "npmTest": {
+    "exit": 0,
+    "tests": 161,
+    "pass": 161,
+    "fail": 0
+  },
+  "balances": {
+    "cases": 301,
+    "failed": 0,
+    "firstFail": null
+  },
+  "settle": {
+    "cases": 500,
+    "failed": 0,
+    "optimal": "500/500",
+    "extraPayments": 0,
+    "firstFail": null
+  }
+}

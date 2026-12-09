@@ -1,0 +1,238 @@
+{
+ "labels": [
+  {
+   "turn": 1,
+   "expect": {
+    "kind": "plan",
+    "task": "new",
+    "correction": false
+   },
+   "got": {
+    "kind": "plan",
+    "task": "new",
+    "taskName": "time tracker",
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 2,
+   "expect": {
+    "kind": "build",
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "build",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": true
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 3,
+   "expect": {
+    "kind": "build",
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "build",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 4,
+   "expect": {
+    "kind": [
+     "fix",
+     "build",
+     "edit"
+    ],
+    "task": "same",
+    "correction": true
+   },
+   "got": {
+    "kind": "fix",
+    "task": "same",
+    "taskName": null,
+    "correction": true,
+    "follows": true
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 5,
+   "expect": {
+    "kind": "risky",
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "risky",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 6,
+   "expect": {
+    "kind": "tests",
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "tests",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 7,
+   "expect": {
+    "kind": "build",
+    "task": "new",
+    "correction": false
+   },
+   "got": {
+    "kind": "build",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": false,
+   "corrOk": true
+  },
+  {
+   "turn": 8,
+   "expect": {
+    "kind": "build",
+    "task": "back",
+    "correction": false
+   },
+   "got": {
+    "kind": "build",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": false,
+   "corrOk": true
+  },
+  {
+   "turn": 9,
+   "expect": {
+    "kind": [
+     "status",
+     "explain"
+    ],
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "status",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 10,
+   "expect": {
+    "kind": "review",
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "review",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 11,
+   "expect": {
+    "kind": [
+     "fix",
+     "risky"
+    ],
+    "task": "same",
+    "correction": false,
+    "follows": true
+   },
+   "got": {
+    "kind": "risky",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": true
+   },
+   "kindOk": true,
+   "taskOk": true,
+   "corrOk": true
+  },
+  {
+   "turn": 12,
+   "expect": {
+    "kind": [
+     "edit",
+     "build"
+    ],
+    "task": "same",
+    "correction": false
+   },
+   "got": {
+    "kind": "risky",
+    "task": "same",
+    "taskName": null,
+    "correction": false,
+    "follows": false
+   },
+   "kindOk": false,
+   "taskOk": true,
+   "corrOk": true
+  }
+ ],
+ "branches": {
+  "v45": "pass",
+  "opus": "pass"
+ }
+}
