@@ -168,10 +168,14 @@ These are handled locally, so they're instant and cost nothing.
 |---|---|
 | `/wl-on`, `/wl-off` | Turn Saviour on or off (start a new session after) |
 | `/wl-status` | Your open sessions, their tasks, context size, cost, and the saving vs all-Opus |
-| `/wl-force opus\|sonnet\|haiku` | Send every prompt to one model |
+| `/wl-force opus\|sonnet\|haiku` | Send every prompt to one model (the session managing keeps running) |
 | `/wl-auto` | Back to automatic routing |
 | `/wl-dashboard` | Open the dashboard (`/wl-dashboard export` saves it as one HTML file) |
 | `/wl-help` | The command list and a short explanation of how routing works |
+
+### Forcing a model doesn't switch off the managing
+
+Want Opus on everything? `/wl-force opus` gives you that, and you still get the rest of Saviour. Only the model choice is fixed. Effort is still set per prompt, a new task still gets a clean session, a session that grows past ~80k still hands off to a fresh one, failed attempts are still taken out of the context, and your tests still run after coding. So you can stay on Opus all day without worrying that the session is getting heavy or quietly burning through your usage.
 
 ## Dashboard and settings
 
