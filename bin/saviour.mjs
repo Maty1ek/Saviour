@@ -133,7 +133,7 @@ async function setup(bin) {
   say(`  ${bold("Commands")}  ${dim("type these in Claude Code · free, no model call")}`);
   say(commandList());
   say();
-  say(`  ${dim("Under every answer, a footer shows which model ran, why, and what it cost.")}`);
+  say(`  ${dim("Under every answer, one line shows which model ran and what it cost.")}`);
   say();
   say(`  ${dim("turn off")}  ${NPX} off`);
   say(`  ${dim("remove  ")}  ${NPX} uninstall`);

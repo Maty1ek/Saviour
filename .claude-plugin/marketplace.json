@@ -6,8 +6,8 @@
     {
       "name": "saviour",
       "source": "./",
-      "description": "Sends each prompt to the right model and effort, keeps sessions lean, and shows which model ran, why, and what it cost.",
-      "version": "0.2.0"
+      "description": "Sends each prompt to the right model and effort, keeps sessions lean, and shows which model ran and what it cost.",
+      "version": "0.2.1"
     }
   ]
 }

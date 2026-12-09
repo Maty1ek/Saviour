@@ -1,7 +1,7 @@
 {
   "name": "saviour",
-  "version": "0.2.0",
-  "description": "Saves your Claude Pro/Max usage in Claude Code: a small router sends each prompt to the right model and effort, keeps sessions lean, and shows under every answer which model ran, why, and what it cost.",
+  "version": "0.2.1",
+  "description": "Saves your Claude Pro/Max usage in Claude Code: a small router sends each prompt to the right model and effort, keeps sessions lean, and shows under every answer which model ran and what it cost.",
   "author": { "name": "Saviour contributors" },
   "license": "MIT",
   "keywords": ["router", "cost", "usage", "opus", "sonnet", "haiku", "sessions"]

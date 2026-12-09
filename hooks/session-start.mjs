@@ -22,7 +22,7 @@ export function banner({ on, force = null, welcomed = false }) {
   const routing = force ? `forced to ${labelOf(force)}` : "automatic routing";
   if (!welcomed) {
     const head = on
-      ? `◆ Welcome to Saviour. It's on (${routing}): each prompt goes to the model and effort it needs, and the footer under each answer shows which one ran, why, and what it cost.`
+      ? `◆ Welcome to Saviour. It's on (${routing}): each prompt goes to the model and effort it needs, and the line under each answer shows which one ran and what it cost.`
       : "◆ Welcome to Saviour. It's installed but off: type /wl-on, then start a new session.";
     return `${head}\n\nCommands (free, no model call):\n${COMMANDS}`;
   }

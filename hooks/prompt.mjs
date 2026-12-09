@@ -24,8 +24,9 @@ high for risky work). Each task gets a clean session when the current one holds 
 a review goes to a session that didn't write the code. A session that gets big hands off to a fresh one.
 After a coding prompt the session runs the project's tests before it answers. When you say an answer
 was wrong, the failed attempt is taken out of the session's context and it retries; after two in a row,
-a fresh Opus session starts with what went wrong. The footer under each answer says which session ran,
-at what effort, for which task, why, and what it cost. Tasks are logged in .saviour/progress.md.`;
+a fresh Opus session starts with what went wrong. The line under each answer says which session ran, at
+what effort, what it cost and whether the tests passed; /wl-status and /wl-dashboard show the totals and
+the saving vs all-Opus. Tasks are logged in .saviour/progress.md.`;
 
 /** Handle a /wl-* command. Returns the text to show, or null if the prompt isn't one. */
 export function command(prompt, { sessionId, cwd }) {

@@ -553,7 +553,7 @@ export function createServer({ write, cwd = process.cwd(), makeWorker, log, live
         return reply(id, {
           protocolVersion: params.protocolVersion ?? "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "saviour", version: "0.2.0" },
+          serverInfo: { name: "saviour", version: "0.2.1" },
         });
       case "notifications/initialized":
         return;

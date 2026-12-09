@@ -172,8 +172,23 @@ test("stop hook: only this folder's new session rows, and a turn line with Haiku
   ].map((r) => JSON.stringify(r)).join("\n") + "\nnot json\n";
   const rows = newRows(log, "/p", "2026-12-05T10:30:00Z");
   assert.deepEqual(rows.map((r) => r.footer), ["─ Builder·Sonnet · new"]);
-  assert.equal(message({ rows, haikuUSD: 0.004, total: 0.5 }), "─ Builder·Sonnet · new\n◆ Saviour · turn $0.204 (sessions $0.200 + Haiku $0.0040) · total $0.500");
-  assert.equal(message({ rows: [], haikuUSD: 0.001, total: 0.5 }), "◆ Saviour · Haiku $0.0010 · total $0.500");
+});
+
+test("footer: one line per session turn, the router's cost on the last one, a note only when something was unusual", () => {
+  const row = { session: "opus-1", effort: "medium", need: "build", usd: 0.108, check: { ok: true, cmd: "npm test" }, decision: "new Opus: no open session fits" };
+  assert.equal(message({ rows: [row], haikuUSD: 0.0006 }), "◆ Opus·medium · build · $0.109 · tests ✓");
+  assert.equal(message({ rows: [], haikuUSD: 0.001 }), "◆ Haiku · answered directly · $0.0010");
+  assert.equal(message({ rows: [{ ...row, session: "opus-2", effort: "low", need: "edit", usd: 0.02, check: null }], haikuUSD: 0 }), "◆ Opus·low #2 · edit · $0.020");
+  assert.equal(footerLine({ ...row, need: "fix", correction: "rewind" }), "◆ Opus·medium · fix · $0.108 · tests ✓ · retried without the failed attempt");
+  assert.equal(footerLine({ ...row, need: "review", check: null, decision: "new Opus: a fresh reviewer, not the session that wrote the code" }), "◆ Opus·medium · review · $0.108 · fresh reviewer");
+  assert.equal(footerLine({ ...row, check: { ok: false, cmd: "npm test", before: true } }), "◆ Opus·medium · build · $0.108 · tests ✗ (was failing before)");
+  assert.equal(footerLine({ ...row, check: { ok: false, cmd: "npm run build", gaveUp: true } }), "◆ Opus·medium · build · $0.108 · check ✗ npm run build");
+  assert.equal(footerLine({ ...row, force: "opus", denials: 1 }), "◆ Opus·medium · build · $0.108 · tests ✓ · forced · 1 command blocked");
+  assert.equal(footerLine({ ...row, model: ["claude-sonnet-5-5"] }), "◆ Opus·medium · build · $0.108 · tests ✓ · ⚠ answered by Sonnet");
+  assert.equal(footerLine({ handoff: true, session: "opus-1", label: "Opus", ctx: 88_000, usd: 0.076 }), "↻ Opus handed off to a fresh session (88k) · $0.076");
+  // A background handoff alone (the router answered the prompt itself): both lines.
+  assert.equal(message({ rows: [{ handoff: true, session: "opus-1", label: "Opus", ctx: 88_000, usd: 0.076 }], haikuUSD: 0.001, warn: "⚠ x" }),
+    "◆ Haiku · answered directly · $0.0010\n↻ Opus handed off to a fresh session (88k) · $0.076\n⚠ x");
 });
 
 test("live status: busy while working, then turns, cost and context per session", async () => {
@@ -199,7 +214,7 @@ test("stop hook: a session not on Haiku isn't the router (no fake 'Haiku' cost)"
 
 import { gist, noteFor, opusTurn, takeNotes, CF_COMPACT_AT, CF_AFTER_COMPACT } from "../mcp/team.mjs";
 import { callCost } from "../src/prices.mjs";
-import { relayCheck, routerText, turnOpusUSD, vsOpus } from "../hooks/stop.mjs";
+import { footerLine, relayCheck, routerText, turnOpusUSD, vsOpus } from "../hooks/stop.mjs";
 
 const call = (read, write, out = 100, input = 5) => ({ usage: { input_tokens: input, cache_read_input_tokens: read, cache_creation_input_tokens: write, output_tokens: out } });
 
@@ -348,10 +363,6 @@ test("all-Opus per turn: rows' estimates, or Haiku's output at Opus prices; null
   assert.equal(vsOpus(0.69, 1), "31% less");
   assert.equal(vsOpus(1.12, 1), "12% more");
   assert.equal(vsOpus(1, 0), "");
-  assert.equal(message({ rows: [], haikuUSD: 0.001, total: 0.361, cmp: { usd: 0.361, opus: 0.52 } }),
-    "◆ Saviour · Haiku $0.0010 · total $0.361 · all-Opus est. $0.520 (31% less)");
-  assert.equal(message({ rows: [], haikuUSD: 0.001, total: 0.5, cmp: { usd: 0.3, opus: 0.6 }, warn: "⚠ x" }),
-    "◆ Saviour · Haiku $0.0010 · total $0.500 · vs all-Opus est.: 50% less\n⚠ x");
 });
 
 test("handoff: a session that starts big (from its handoff notes) doesn't hand off again right away", async () => {
@@ -619,7 +630,7 @@ test("slim relay: the router gets a gist and a one-line reply; the Stop hook sho
   assert.equal(res.result.content[0].text, `[saviour: the user already sees this answer in full; Saviour shows it under your reply. Reply with only: ${SLIM_REPLY}]\nGist, for labeling the next prompt: I fixed it. \`\`\`js x = 1 \`\`\``);
   assert.equal(logs[0].relay, "slim");
   const msg = message({ rows: [logs[0]], haikuUSD: 0.001, total: 0.1 });
-  assert.ok(msg.startsWith("I fixed it.\n\n```js\nx = 1\n```\n\n─ Opus·medium"));
+  assert.ok(msg.startsWith("I fixed it.\n\n```js\nx = 1\n```\n\n◆ Opus·medium · fix"));
   assert.equal(relayCheck(SLIM_REPLY, [logs[0]]), null);    // nothing to compare in slim mode
 });
 

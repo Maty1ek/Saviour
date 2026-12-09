@@ -4,7 +4,7 @@
 
 Most of us open one Opus session and stay in it for hours, never quite sure when to start fresh or compact. By then even a one-line question costs a lot, because it drags the whole conversation along with it.
 
-Saviour is a **session manager and model router** for Claude Code, built on Anthropic's own advice for saving usage. For every prompt it picks the model and effort, decides whether to reuse a session or start a clean one, and writes handoff notes before a session gets too big. It does what you'd do yourself if you had the time and knew exactly what each choice costs. You still chat in one normal conversation, and under every answer you see which model ran, why, and what it cost. In our benchmarks it used **11–36% less** than plain Claude Code on Opus, and passed as many hidden quality checks or more.
+Saviour is a **session manager and model router** for Claude Code, built on Anthropic's own advice for saving usage. For every prompt it picks the model and effort, decides whether to reuse a session or start a clean one, and writes handoff notes before a session gets too big. It does what you'd do yourself if you had the time and knew exactly what each choice costs. You still chat in one normal conversation, and under every answer you see which model ran and what it cost. In our benchmarks it used **11–36% less** than plain Claude Code on Opus, and passed as many hidden quality checks or more.
 
 **Install:** one command in your terminal, `npx github:Maty1ek/Saviour` ([details](#install)).
 
@@ -77,16 +77,21 @@ Several sessions working in one folder need to know what the others did. Before 
 
 ### 6. What you see
 
-Every answer ends with a footer, so nothing is hidden:
+Every answer ends with one short line: which model ran, at what effort, the kind of prompt, what it cost, and whether your tests passed.
 
 ```
-─ Opus·medium (Opus 5.5) · task stripe-fees · fix · correction: the failed attempt was taken out of the session's context; it retries with what you said · 3 calls · 9s · $0.071 · all-Opus est. $0.083 · context 24k
-  files: src/fees.js
-  check ✓ npm test
-◆ Saviour · turn $0.073 (sessions $0.071 + Haiku $0.0020) · total $1.204 · all-Opus est. $1.62 (26% less)
+◆ Opus·medium · build · $0.11 · tests ✓
 ```
 
-Which session ran, at what effort, for which task and why, what it changed, whether the tests passed, and what it cost next to an estimate for plain Opus.
+When something out of the ordinary happens, the line says so in a few words:
+
+```
+◆ Opus·medium · fix · $0.07 · tests ✓ · retried without the failed attempt
+◆ Opus #2·medium · review · $0.21 · fresh reviewer
+↻ Opus handed off to a fresh session (88k) · $0.08
+```
+
+Running totals and the comparison with plain Opus are in `/wl-status`, the status line and the dashboard, where they're measured over the whole session. On a single prompt that comparison is mostly noise.
 
 ### Why not just switch models?
 
